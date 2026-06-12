@@ -25,7 +25,7 @@ class USEquityHourly(Session):
 
 | Field | Type | Notes |
 |---|---|---|
-| `timezone` | string | IANA timezone name (e.g. `"America/New_York"`, `"Asia/Jerusalem"`). |
+| `timezone` | string | IANA timezone name (e.g. `"America/New_York"`, `"Asia/Jerusalem"`). Governs the session's bar windows **and** the wall clock strategies read from this session's symbols via [`timestamp`](./ohlcv#bar-time). |
 | `days` | list of strings | Lowercase 3-letter abbreviations: `"mon"`, `"tue"`, `"wed"`, `"thu"`, `"fri"`, `"sat"`, `"sun"`. |
 | `bars` | list of `(start, end)` tuples | Each bar's open and close times in `"HH:MM"` format, in the session's timezone. |
 

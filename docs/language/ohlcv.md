@@ -37,6 +37,46 @@ vol_sma = SMA(30, on=self.trade.volume)
 
 [More on `on=` →](./indicators#on-source)
 
+## Bar time
+
+Every symbol slot also exposes the current bar's timestamp, **expressed in that
+symbol's session timezone**:
+
+```raamcode
+self.trade.timestamp.hour        # 0–23, in the session's timezone
+self.trade.timestamp.minute     # 0–59
+self.trade.timestamp.weekday()  # Monday = 0 … Sunday = 6 (Python's weekday())
+```
+
+A symbol bound to a New York session reads New York wall-clock time; a symbol on
+a Tel Aviv session reads Israel time. Daylight-saving transitions are handled per
+bar — "9:30 New York" means 9:30 in New York in January and July alike.
+
+```raamcode
+def execute(self):
+    t = self.trade.timestamp.hour * 60 + self.trade.timestamp.minute
+    in_ny_morning = t >= 570 and t < 660       # 09:30–11:00, session-local
+
+    if in_ny_morning and self.trade.is_flat:
+        self.buy(self.trade)
+```
+
+### Reading another region's clock
+
+`astimezone(...)` re-expresses the same instant in another timezone — Python's
+`datetime.astimezone`, taking an IANA timezone name:
+
+```raamcode
+self.trade.timestamp.astimezone("Asia/Jerusalem").hour
+self.trade.timestamp.astimezone("America/Chicago").weekday()
+```
+
+The timezone must be a string literal — a typo like `"Asia/Jerusalm"` fails the
+compile with `RC2_TIMEZONE_UNKNOWN`, never a running backtest. `astimezone(...)`
+is an access path, not a value: chain it directly to `.hour`, `.minute`, or
+`.weekday()` rather than storing it in a variable. Python's no-argument
+`astimezone()` (machine-local time) is not supported.
+
 ## "Current bar" — what does it mean?
 
 `self.trade.close` always returns the **closed** bar's value. By the time `execute()` runs, the bar has finished forming — its OHLC are final.
