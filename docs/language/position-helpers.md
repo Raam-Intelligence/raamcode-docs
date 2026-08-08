@@ -2,7 +2,7 @@
 
 Position helpers are properties on the **symbol slot**, not on `self`.
 
-```raamcode
+```python
 self.trade.is_flat           # position == 0
 self.trade.is_long           # position > 0
 self.trade.is_short          # position < 0
@@ -22,14 +22,14 @@ A strategy can hold positions in multiple symbols in principle (multi-symbol tra
 
 `self.trade.position` is an `int` — the current signed quantity. Positive = long, negative = short, zero = flat.
 
-```raamcode
+```python
 if self.trade.position > 100:
     self.sell(self.trade, self.trade.position - 100)   # reduce to 100
 ```
 
 Common patterns:
 
-```raamcode
+```python
 # Full exit
 self.sell(self.trade, self.trade.position)
 
@@ -45,7 +45,7 @@ if self.trade.is_long and rsi.value > 75:
 
 Position helpers exist only on the **trading symbol**. On a data feed they emit `RC2_DATAFEED_HELPER`:
 
-```raamcode
+```python
 spy = Symbol(ticker="SPY")
 if self.spy.is_flat:                # ❌ — SPY is a data feed
     ...

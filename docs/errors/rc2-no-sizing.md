@@ -4,7 +4,7 @@
 
 ## What it means
 
-Every strategy is required to declare `sizing = ...` at the class level. The sizing model tells entry verbs (`self.buy`, `self.sell_short`) how to compute quantity. Without it, RaamCode doesn't know whether to size by contract count, by initial capital, or by current equity.
+Every strategy is required to declare `sizing = ...` at the class level. The sizing model tells entry verbs (`self.buy`, `self.sell_short`) how to compute quantity. Without it, the transpiler doesn't know whether to size by contract count, by initial capital, or by current equity.
 
 ## How to fix it
 

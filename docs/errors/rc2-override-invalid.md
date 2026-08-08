@@ -14,7 +14,7 @@ Each sizing model accepts exactly one override kwarg, and rejects the other:
 
 ## Why it happens
 
-```raamcode
+```raamcode-invalid RC2_OVERRIDE_INVALID
 class Bad(Strategy):
     trade = Symbol()
     sizing = FixedCapital()
@@ -31,21 +31,45 @@ class Bad(Strategy):
 Match the kwarg to the sizing model:
 
 ```raamcode
-sizing = FixedCapital()
-self.buy(self.trade, percent=50)        # ✅ — 50% of initial capital
+class CapitalSized(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
 
-sizing = FixedQuantity(5)
-self.buy(self.trade, qty=100)           # ✅ — 100 contracts
-
-sizing = Compounding()
-self.buy(self.trade, percent=80)        # ✅ — 80% of current equity
+    def execute(self):
+        if self.trade.is_flat:
+            self.buy(self.trade, percent=50)        # ✅ 50% of initial capital
 ```
 
-Or — drop the override entirely and let the sizing model take over:
+```raamcode
+class QuantitySized(Strategy):
+    trade = Symbol()
+    sizing = FixedQuantity()
+
+    def execute(self):
+        if self.trade.is_flat:
+            self.buy(self.trade, qty=100)           # ✅ 100 contracts
+```
 
 ```raamcode
-sizing = FixedCapital(percent=80)
-self.buy(self.trade)                    # ✅ — 80% as declared
+class CompoundSized(Strategy):
+    trade = Symbol()
+    sizing = Compounding()
+
+    def execute(self):
+        if self.trade.is_flat:
+            self.buy(self.trade, percent=80)        # ✅ 80% of current equity
+```
+
+Or drop the override entirely and let the declared sizing model do the work:
+
+```raamcode
+class Declared(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital(percent=80)
+
+    def execute(self):
+        if self.trade.is_flat:
+            self.buy(self.trade)                    # ✅ 80%, as declared
 ```
 
 `percent=` is always a **replacement** of the class-level setting, not multiplicative.

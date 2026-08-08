@@ -2,52 +2,39 @@
 
 Exit rules are **function calls**, not assignments. They register a price-based exit that the platform checks tick-by-tick — not just on bar close.
 
-```raamcode
-self.stop_loss(2.0)          # exit if drawdown ≥ 2% from entry (percent is the default)
+```python
+self.stop_loss(2.0)          # exit if drawdown ≥ 2% from entry
 self.take_profit(5.0)        # exit if gain ≥ 5% from entry
 self.trailing_stop(1.5)      # trail 1.5% from peak (long) or trough (short)
 ```
 
-A bare value is a **percent** from entry. To use another unit, name it as a keyword — `points=` for a price distance from entry, or `price=` for an absolute price level:
+A bare positional value means **percent from entry**. The unit is the keyword, so the same rules also take an absolute distance or an absolute level:
 
-```raamcode
-self.take_profit(points=40)     # take profit 40 points from entry
-self.stop_loss(price=18_000)    # stop at the exact price 18,000
-self.take_profit(percent=5.0)   # explicit — same as take_profit(5.0)
+```python
+self.stop_loss(2.0)             # 2% below entry (long)
+self.stop_loss(percent=2.0)     # the same thing, spelled out
+self.stop_loss(points=5)        # 5 points below entry
+self.stop_loss(price=412.50)    # an absolute price level
 ```
 
-Pass **exactly one** threshold per call: a bare percent, `percent=`, `points=`, or `price=`.
+`trailing_stop` is percent-only — it is a percent-of-peak trail distance, so `points=` and `price=` are not defined for it and raise [`RC2_EXIT_UNIT`](../errors/rc2-exit-unit).
 
-::: warning Not an assignment
-```raamcode
-self.stop_loss = 2.0   # ❌ — RC2_ASSIGN_LHS
+::: danger Assigning instead of calling fails SILENTLY
+```python
+self.stop_loss = 2.0   # ❌ — no error, and NO STOP IS SET
 self.stop_loss(2.0)    # ✅
 ```
-Exit rules are calls because they're _registered_, not _set_. The platform tracks each one as a live condition between bars.
+`stop_loss` is not a reserved name, so the assignment is accepted as an ordinary persistent-state slot called `stop_loss` holding `2.0`. Nothing warns you; the position simply runs without a stop. This is the most expensive typo on this page — exit rules are **registered by calling them**, never set by assignment.
 :::
-
-## Units
-
-The unit changes only the **level** — the direction is fixed (a long's stop is always below entry, its take-profit above):
-
-| Form | Meaning | Long stop level | Long take-profit level |
-|---|---|---|---|
-| bare / `percent=` | percent from entry | entry × (1 − p/100) | entry × (1 + p/100) |
-| `points=` | price distance from entry | entry − p | entry + p |
-| `price=` | absolute price level | p | p |
-
-`points=` accepts a **negative** value to put the level on the profit side of entry — `self.stop_loss(points=-15)` sets a long's stop 15 points _above_ entry to lock in a gain.
-
-`trailing_stop` is always a percent of the peak (long) or trough (short) — it takes a bare value or `percent=` only.
 
 ## When they fire
 
-Exit rules are checked tick-by-tick by the platform — not just on bar close. That means your stop fires the **moment** price touches its level, not at the next bar's open.
+Exit rules are checked tick-by-tick by the platform — not just on bar close. That means your stop fires the **moment** price touches it, not at the next bar's open.
 
 | Rule | Triggers when | Fills at |
 |---|---|---|
-| `stop_loss` | Long: low ≤ the stop level. Short: high ≥ the stop level. | The trigger price. |
-| `take_profit` | Long: high ≥ the take-profit level. Short: low ≤ the level. | The trigger price. |
+| `stop_loss(p)` | Long: low ≤ entry × (1 − p/100). Short: high ≥ entry × (1 + p/100). | The trigger price. |
+| `take_profit(p)` | Long: high ≥ entry × (1 + p/100). Short: low ≤ entry × (1 − p/100). | The trigger price. |
 | `trailing_stop(p)` | Long: low ≤ peak × (1 − p/100). Short: high ≥ trough × (1 + p/100). | The trigger price. |
 
 When an exit rule fires, the position closes at the trigger price and `execute()` **does not run** for that bar (the exit happened mid-bar — there's no closed bar to react to yet).
@@ -57,28 +44,37 @@ When an exit rule fires, the position closes at the trigger price and `execute()
 Exit rules can be re-registered every bar with different values. The most recent call wins.
 
 ```raamcode
-def execute(self):
-    rsi = RSI(14, on=self.trade)
+class Tightening(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
+    bars_in_pos = 0
 
-    # Tighten the trailing stop after 20 bars in position
-    bars_in_pos = self.bar_count - self.entry_bar
-    if self.trade.is_long and bars_in_pos > 20:
-        self.trailing_stop(1.0)
-    elif self.trade.is_long:
-        self.trailing_stop(2.0)
+    def execute(self):
+        # Count bars in position with persistent state
+        if self.trade.is_long:
+            self.bars_in_pos = self.bars_in_pos + 1
+        else:
+            self.bars_in_pos = 0
 
-    self.stop_loss(3.0)   # always active
+        # Tighten the trailing stop after 20 bars in position
+        if self.trade.is_long and self.bars_in_pos > 20:
+            self.trailing_stop(1.0)
+        elif self.trade.is_long:
+            self.trailing_stop(2.0)
+
+        self.stop_loss(3.0)   # always active
+
+        if self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
 Exit rules registered on bar T take effect from bar T+1 onward.
-
-The same applies to `points=` and `price=`. A `price=` stop is the natural way to build a **stepped / ratcheting stop** — recompute the absolute level each bar (e.g. moving it up toward price as a long runs) and re-register it; the latest value wins.
 
 ## Multiple rules
 
 You can register all three at once. The first to trigger wins.
 
-```raamcode
+```python
 self.stop_loss(2.0)
 self.take_profit(5.0)
 self.trailing_stop(1.5)
@@ -91,21 +87,29 @@ If two trigger on the same tick (extremely rare; usually requires a gap), the or
 Rule exits (`stop_loss`, etc.) fire intra-bar at the trigger price. Manual exits (`self.sell()`, `self.buy_to_cover()`) fire at the next bar's open. Use rules for risk management, manual exits for indicator-driven decisions.
 
 ```raamcode
-def execute(self):
-    rsi = RSI(14, on=self.trade)
+class RuleAndManual(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
 
-    # Risk management — always on
-    self.stop_loss(3.0)
+    def execute(self):
+        rsi = RSI(14, on=self.trade)
 
-    # Indicator-driven exit
-    if self.trade.is_long and rsi.crossed_below(70):
-        self.sell(self.trade, self.trade.position, reason="RSI exit")
+        # Risk management — always on
+        self.stop_loss(3.0)
+
+        if rsi.crossed_above(30) and self.trade.is_flat:
+            self.buy(self.trade)
+
+        # Indicator-driven exit
+        if self.trade.is_long and rsi.crossed_below(70):
+            self.sell(self.trade, self.trade.position, reason="RSI exit")
 ```
 
 ## Common diagnostics
 
 | Code | What it means |
 |---|---|
-| `RC2_EXIT_ARG` | Exit rule called with wrong number / type of args. |
-| `RC2_EXIT_UNIT` | More than one threshold given, or an unrecognized unit keyword. Use one of: a bare percent, `percent=`, `points=`, or `price=` (`trailing_stop` is percent-only). |
-| `RC2_ASSIGN_LHS` | Used `self.stop_loss = 2.0` instead of `self.stop_loss(2.0)`. |
+| [`RC2_EXIT_ARG`](../errors/rc2-exit-arg) | Exit rule called with the wrong number of positional args, or with no threshold. |
+| [`RC2_EXIT_UNIT`](../errors/rc2-exit-unit) | A stale keyword (`pct`, `pts`, `unit`, `dollars`), two unit sources at once, or `points=`/`price=` on `trailing_stop`. |
+
+There is deliberately **no** diagnostic for `self.stop_loss = 2.0` — see the danger note above. Nothing catches it but reading your own code.

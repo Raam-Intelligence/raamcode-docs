@@ -8,7 +8,7 @@ pageClass: rc-home
 <HomeHero
   title="Write trading rules"
   accent="in Python."
-  lead="RaamCode is the Python-syntax DSL that powers Raamtrade strategies. Familiar syntax, deterministic execution, fully sandboxed — no imports, no I/O, just trading math."
+  lead="RaamCode is the Python-syntax DSL that powers Raamtrade strategies. Familiar syntax, deterministic execution, sandboxed by the transpiler — no imports, no I/O, just trading math."
   primaryText="Quickstart"
   primaryLink="/docs/getting-started"
   secondaryText="Language reference"
@@ -27,13 +27,13 @@ pageClass: rc-home
     },
     {
       icon: '⚡',
-      title: 'Native-speed & deterministic',
-      body: 'Strategies run at native speed with deterministic results — the same inputs always produce the same trades, in every mode.'
+      title: 'Transpiled to C#',
+      body: 'Strategies compile to sandboxed C# via Roslyn. Native-speed execution, zero Python runtime, deterministic by construction.'
     },
     {
       icon: '🛡️',
-      title: 'Sandboxed by design',
-      body: 'No imports, no I/O, no network, no threading. Every strategy is fully isolated — only trading math runs.'
+      title: 'Sandbox by design',
+      body: 'No imports, no I/O, no network, no threading. The transpiler refuses anything it cannot prove safe.'
     },
     {
       icon: '📈',
@@ -48,7 +48,7 @@ pageClass: rc-home
     {
       icon: '🔁',
       title: 'One code path, all venues',
-      body: 'The same source runs across backtest, paper, and live. Behavior is identical in every mode.'
+      body: 'The same source compiles to backtest, paper, and live runners. Behavior is identical across modes.'
     }
   ]"
 />
@@ -82,15 +82,29 @@ class RSIMeanReversion(Strategy):
 
 </section>
 
-<NextUp
-  label="Pick a starting point"
-  :links="[
-    { href: '/docs/getting-started', title: 'Quickstart', sub: 'Your first strategy in five minutes.' },
-    { href: '/docs/language/overview', title: 'Language reference', sub: 'Every primitive, verb, and rule.' },
-    { href: '/docs/indicators/', title: 'Indicator catalog', sub: 'SMA, EMA, RSI, DMI, and more.' },
-    { href: '/docs/examples/', title: 'Examples', sub: 'Real strategies you can copy and run.' },
-    { href: '/docs/concepts/execution-model', title: 'Execution model', sub: 'How bars flow through your strategy.' },
-    { href: '/docs/errors/', title: 'Error reference', sub: 'Every error code, explained.' },
-    { href: '/llms-full', title: 'Full text', sub: 'Every page in one file — for LLMs & search.' }
-  ]"
-/>
+<nav class="rc-nextup" aria-label="Pick a starting point">
+  <a href="/docs/getting-started">
+    <div class="rc-nextup__title">Quickstart <span class="arrow">→</span></div>
+    <div class="rc-nextup__sub">Your first strategy in five minutes.</div>
+  </a>
+  <a href="/docs/language/overview">
+    <div class="rc-nextup__title">Language reference <span class="arrow">→</span></div>
+    <div class="rc-nextup__sub">Every primitive, verb, and rule.</div>
+  </a>
+  <a href="/docs/indicators/">
+    <div class="rc-nextup__title">Indicator catalog <span class="arrow">→</span></div>
+    <div class="rc-nextup__sub">SMA, EMA, RSI, MACD, Aroon, and more.</div>
+  </a>
+  <a href="/docs/examples/">
+    <div class="rc-nextup__title">Examples <span class="arrow">→</span></div>
+    <div class="rc-nextup__sub">Real strategies you can copy and run.</div>
+  </a>
+  <a href="/docs/concepts/execution-model">
+    <div class="rc-nextup__title">Execution model <span class="arrow">→</span></div>
+    <div class="rc-nextup__sub">How bars flow through your strategy.</div>
+  </a>
+  <a href="/docs/errors/">
+    <div class="rc-nextup__title">Error reference <span class="arrow">→</span></div>
+    <div class="rc-nextup__sub">Every transpiler diagnostic, explained.</div>
+  </a>
+</nav>

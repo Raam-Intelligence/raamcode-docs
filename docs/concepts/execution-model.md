@@ -41,7 +41,7 @@ Some strategies (especially intraday scalping) want to react sooner. RaamCode's 
 
 You can register **at most one signal per execution path per bar.** Two consecutive `self.buy()` calls in the same branch are silently merged — the first wins.
 
-```raamcode
+```python
 def execute(self):
     if condition:
         self.buy(self.trade, reason="A")
@@ -75,21 +75,17 @@ Your `execute()` is **identical across all four modes**. The platform handles ba
 
 ## Three-phase warmup
 
-RaamCode runs three execution phases per backtest:
+ADR-0160 defines three execution phases when a cloud runner starts:
 
-| Phase | What runs | Trades | Metrics |
-|---|---|---|---|
-| Phase 1 — Indicator warmup | Indicators only | None | None |
-| Phase 2 — Strategy warmup | `execute()` runs, signals fire | Flagged non-live | Excluded |
-| Phase 3 — Live measurement | Full execution | Real | Counted |
+| Phase | What runs | Trades |
+|---|---|---|
+| Phase 1 — Indicator warmup | Indicators only | None |
+| Phase 2 — Strategy warmup | `execute()` runs, signals fire | Recorded, flagged as warmup — never sent |
+| Phase 3 — Live | Full execution | Real |
 
-The transition is invisible to your code unless you opt in. Read `self.is_in_strategy_warmup` to skip side effects during Phase 2:
-
-```raamcode
-def execute(self):
-    if self.is_in_strategy_warmup:
-        return   # don't write persistent state during warmup
-    ...
-```
+The transitions are **completely invisible to your code** — there is deliberately no phase flag on
+`self`. Warmup is a runner-lifecycle concept the platform owns; your strategy runs the same logic
+in every phase, and the engine decides which fills are warmup-flagged. (Code that behaved
+differently during warmup would produce live behavior no backtest could reproduce.)
 
 [More on warmup →](./warmup)

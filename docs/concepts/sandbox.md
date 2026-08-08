@@ -1,10 +1,12 @@
 # Sandbox
 
-RaamCode only lets you express trading logic. Anything outside that — file access, network calls, imports, arbitrary system access — simply isn't part of the language. There's nothing to escape, because the capability was never there.
+RaamCode refuses anything it cannot prove safe. That refusal is the sandbox — there's no runtime fence, because the transpiler simply does not emit code for the things it doesn't allow.
 
 ## What "sandbox" means here
 
-A typical sandbox restricts what code can do while it runs — file access blocked, network calls intercepted, system calls denied. RaamCode is different: the unsafe constructs aren't part of the language at all. If you write one, your strategy is rejected before it ever runs, with a clear error pointing at the line.
+A typical sandbox restricts what code can do at runtime — file access blocked, network calls intercepted, system calls denied. RaamCode is different: blocked constructs **never make it to runtime** in the first place. The transpiler rejects them at compile time, and the resulting C# only contains constructs the platform has verified.
+
+The transpiler is the sandbox.
 
 ## What's not allowed
 
@@ -20,9 +22,9 @@ A typical sandbox restricts what code can do while it runs — file access block
 | **Closures and lambdas** | `lambda` expressions, nested function definitions. |
 | **Scope escape** | `global`, `nonlocal`, `del`. |
 | **Mutable collections as state** | `list`, `dict`, `set`, `tuple` as persistent state. |
-| **Platform internals** | Reaching into restricted platform APIs (via SDK010 / SDK011). |
+| **.NET reflection** | `System.Reflection`, `Activator.CreateInstance`, etc. (via SDK010 / SDK011). |
 
-Each blocked construct produces a specific error with a line number. See the [Error Reference](../errors/).
+For each blocked construct the transpiler emits a specific diagnostic with a line number. See the [Error Reference](../errors/).
 
 ## Why these restrictions
 
@@ -37,7 +39,7 @@ A strategy must produce identical results across backtest, paper, and live. Anyt
 - Randomness → varies per invocation.
 - Threading → introduces ordering nondeterminism.
 
-By refusing all of these, RaamCode can guarantee: same inputs, same outputs, every time. Without this, walk-forward and live replay break down.
+By refusing all of these, the platform can guarantee: same inputs, same outputs, every time. Without this, walk-forward and live replay break down.
 
 ### 2. Isolation
 
@@ -45,10 +47,10 @@ Thousands of strategies run on shared infrastructure. The platform's reputation 
 
 - No file I/O → can't poison another strategy's data.
 - No network → can't make outbound calls that violate rate limits or expose credentials.
-- No reaching into internals → a strategy stays inside its own logic.
+- No reflection → can't reach into other assemblies.
 - No `import` → can't pull in code with its own escape hatches.
 
-Because these capabilities aren't part of the language, isolation is guaranteed by construction — not patched in after the fact.
+Compile-time refusal is stronger than runtime checks. Runtime sandboxes have CVEs every year; "the language doesn't have that feature" has zero.
 
 ### 3. Reviewability
 
@@ -76,7 +78,7 @@ If a blocked construct seems necessary, there's almost always a platform primiti
 | You want | RaamCode answer |
 |---|---|
 | `import numpy` for math | Built-in `min`, `max`, `abs`, `sum`, and indicators cover the cases that matter. |
-| `print()` for debugging | Allowed — output appears in the Console / Log tab on your board. |
+| `print()` for debugging | Allowed — output appears in the Console / Log tab on /boardsV2. |
 | Read a file | Sessions and Symbols handle data delivery. Files are not a thing here. |
 | Persistent list of recent values | `Series` inside a custom indicator. |
 | Long-lived storage | Persistent state — within a run. For cross-run memory, use the optimizer (parameters are the persistent thing). |
@@ -88,7 +90,7 @@ If you find a case that genuinely doesn't fit, [open an issue](https://github.co
 | Code | Cause |
 |---|---|
 | [`RC2_IMPORT_BLOCKED`](../errors/rc2-import-blocked) | `import` statement. |
-| [`SDK010`](../errors/sdk010) | Reference to a restricted platform type. |
-| [`SDK011`](../errors/sdk011) | Reference to a restricted platform namespace. |
+| [`SDK010`](../errors/sdk010) | Reference to a blocked .NET type. |
+| [`SDK011`](../errors/sdk011) | Reference to a blocked .NET namespace. |
 | [`SDK012`](../errors/sdk012) | Blocked builtin (e.g. `open`, `eval`). |
 | `RC2_EXEC_STMT` | Disallowed statement type (`try`, `with`, `raise`, etc.). |

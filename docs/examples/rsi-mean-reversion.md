@@ -41,7 +41,7 @@ Both 30 and 70 are `Param()` — let the optimizer find the best pair. Defaults 
 
 Mean-reversion strategies often skip stops — the thesis is "price will revert to the mean," and a stop loss can lock in the trough. But a runaway loss is a runaway loss. A reasonable middle ground:
 
-```raamcode
+```python
 self.stop_loss(5.0)   # wider than typical to give the mean-reversion thesis room
 ```
 
@@ -57,7 +57,7 @@ self.stop_loss(5.0)   # wider than typical to give the mean-reversion thesis roo
 
 ### Symmetric short side
 
-```raamcode
+```python
 if rsi.crossed_below(self.overbought) and self.trade.is_flat:
     self.sell_short(self.trade, reason=f"RSI overbought ({rsi.value:.1f})")
 
@@ -69,7 +69,7 @@ if rsi.crossed_above(self.oversold) and self.trade.is_short:
 
 If signals fire too often, smooth the RSI with an EMA:
 
-```raamcode
+```python
 rsi = RSI(self.rsi_period, on=self.trade)
 smooth = EMA(3, on=rsi)
 
@@ -79,14 +79,21 @@ if smooth.crossed_above(self.oversold) and self.trade.is_flat:
 
 ### Regime filter
 
-Mean reversion fails in strong trends. Filter for trendless markets with `DMI`:
+Mean reversion fails in strong trends. Filter for trendless markets with `Aroon` — when neither `.up` nor `.down` is elevated, no recent extreme has printed and the market is ranging:
 
 ```raamcode
-def execute(self):
-    rsi = RSI(self.rsi_period, on=self.trade)
-    dmi = DMI(14, on=self.trade)
+class RangingRSI(Strategy):
+    """RSI mean reversion, gated on a trendless Aroon regime."""
+    rsi_period = Param(14, min=2, max=50)
+    oversold = Param(30, min=10, max=45)
+    trade = Symbol()
+    sizing = FixedCapital()
 
-    # Only enter when ADX is low (ranging market)
-    if dmi.adx < 20 and rsi.crossed_above(self.oversold) and self.trade.is_flat:
-        self.buy(self.trade)
+    def execute(self):
+        rsi = RSI(self.rsi_period, on=self.trade)
+        aroon = Aroon(14, on=self.trade)
+
+        # Only enter when no recent high/low extreme has printed (ranging market)
+        if aroon.up < 50 and aroon.down < 50 and rsi.crossed_above(self.oversold) and self.trade.is_flat:
+            self.buy(self.trade)
 ```

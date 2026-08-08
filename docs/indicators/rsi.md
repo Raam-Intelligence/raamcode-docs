@@ -41,7 +41,7 @@ When `loss = 0`, RSI is `100` (max). When `gain = 0`, RSI is `0` (min).
 
 ## Reading the value
 
-```raamcode
+```python
 rsi.value
 rsi > 70
 rsi < 30

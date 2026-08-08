@@ -1,0 +1,843 @@
+{
+  "$comment": "THE machine-readable statement of what RaamCode is. Generated from the Compilation sources by tests/AlphaCloud.Trading.Compilation.Tests/RaamTruthManifestTests.cs (RAAM_WRITE_TRUTH=1 dotnet test --filter Regenerate_the_manifest); checked in, never built. Four asserts keep it honest: the C# tests in that file, the vitest at workspace-ui/src/components/ide-shared/raamcode-vocab-truth.test.ts, the docs lint in raamcode-docs/scripts/verify-build.mjs, and the RaamAI prompt truth blocks.",
+  "errorCodes": [
+    {
+      "code": "RC2_ASSIGN_LHS",
+      "docPage": "errors/rc2-assign-lhs"
+    },
+    {
+      "code": "RC2_ASSIGN_RHS",
+      "docPage": "errors/rc2-assign-rhs"
+    },
+    {
+      "code": "RC2_AUGASSIGN",
+      "docPage": null
+    },
+    {
+      "code": "RC2_AUGASSIGN_OP",
+      "docPage": null
+    },
+    {
+      "code": "RC2_BUILTIN_ARG",
+      "docPage": "errors/rc2-builtin-arg"
+    },
+    {
+      "code": "RC2_CLASS_BODY",
+      "docPage": "errors/rc2-class-body"
+    },
+    {
+      "code": "RC2_CROSS_ARG",
+      "docPage": null
+    },
+    {
+      "code": "RC2_CROSS_MULTIVALUE",
+      "docPage": "errors/rc2-cross-multivalue"
+    },
+    {
+      "code": "RC2_DATAFEED_HELPER",
+      "docPage": "errors/rc2-datafeed-helper"
+    },
+    {
+      "code": "RC2_ENTRY_EXTRA_ARG",
+      "docPage": "errors/rc2-entry-extra-arg"
+    },
+    {
+      "code": "RC2_EXEC_STMT",
+      "docPage": "errors/rc2-exec-stmt"
+    },
+    {
+      "code": "RC2_EXIT_ARG",
+      "docPage": "errors/rc2-exit-arg"
+    },
+    {
+      "code": "RC2_EXIT_NO_KWARGS",
+      "docPage": "errors/rc2-exit-no-kwargs"
+    },
+    {
+      "code": "RC2_EXIT_NO_QTY",
+      "docPage": "errors/rc2-exit-no-qty"
+    },
+    {
+      "code": "RC2_EXIT_UNIT",
+      "docPage": "errors/rc2-exit-unit"
+    },
+    {
+      "code": "RC2_FOR_ITER",
+      "docPage": "errors/rc2-for-iter"
+    },
+    {
+      "code": "RC2_FOR_RANGE",
+      "docPage": "errors/rc2-for-range"
+    },
+    {
+      "code": "RC2_FOR_TARGET",
+      "docPage": "errors/rc2-for-target"
+    },
+    {
+      "code": "RC2_FSTRING_SPEC",
+      "docPage": "errors/rc2-fstring-spec"
+    },
+    {
+      "code": "RC2_HELPER_ARITY",
+      "docPage": "errors/rc2-helper-arity"
+    },
+    {
+      "code": "RC2_HELPER_SIGNATURE",
+      "docPage": "errors/rc2-helper-signature"
+    },
+    {
+      "code": "RC2_HELPER_STATE_WRITE",
+      "docPage": "errors/rc2-helper-state-write"
+    },
+    {
+      "code": "RC2_IMPORT_BLOCKED",
+      "docPage": "errors/rc2-import-blocked"
+    },
+    {
+      "code": "RC2_IND_ARG_COUNT",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_BODY",
+      "docPage": "errors/rc2-ind-body"
+    },
+    {
+      "code": "RC2_IND_COLOR_HEX_INVALID",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_COLOR_NOT_LITERAL",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_COLOR_RENDER",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_COMPUTE",
+      "docPage": "errors/rc2-ind-compute"
+    },
+    {
+      "code": "RC2_IND_COMPUTE_SIG",
+      "docPage": "errors/rc2-ind-compute-sig"
+    },
+    {
+      "code": "RC2_IND_CYCLE",
+      "docPage": "errors/rc2-ind-cycle"
+    },
+    {
+      "code": "RC2_IND_FILL_ARGS",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_FILL_UNKNOWN_REF",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_INCONSISTENT_OUTPUTS",
+      "docPage": "errors/rc2-ind-inconsistent-outputs"
+    },
+    {
+      "code": "RC2_IND_IN_BODY",
+      "docPage": "errors/rc2-ind-in-body"
+    },
+    {
+      "code": "RC2_IND_LEVEL_ARGS",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_METHOD",
+      "docPage": "errors/rc2-ind-method"
+    },
+    {
+      "code": "RC2_IND_MIXED_RETURN",
+      "docPage": "errors/rc2-ind-mixed-return"
+    },
+    {
+      "code": "RC2_IND_NO_COMPUTE",
+      "docPage": "errors/rc2-ind-no-compute"
+    },
+    {
+      "code": "RC2_IND_ON",
+      "docPage": "errors/rc2-ind-on"
+    },
+    {
+      "code": "RC2_IND_ON_FIELD",
+      "docPage": "errors/rc2-ind-on-field"
+    },
+    {
+      "code": "RC2_IND_ON_MULTIVALUE",
+      "docPage": "errors/rc2-ind-on-multivalue"
+    },
+    {
+      "code": "RC2_IND_ON_MULTIVALUE_CHAIN",
+      "docPage": "errors/rc2-ind-on-multivalue-chain"
+    },
+    {
+      "code": "RC2_IND_ON_SOURCE",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_ON_UNKNOWN",
+      "docPage": "errors/rc2-ind-on-unknown"
+    },
+    {
+      "code": "RC2_IND_OUTPUT",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_PARAM",
+      "docPage": "errors/rc2-ind-param"
+    },
+    {
+      "code": "RC2_IND_PERIOD",
+      "docPage": "errors/rc2-ind-period"
+    },
+    {
+      "code": "RC2_IND_PLOT_ARGS",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_PLOT_PANE",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_PLOT_RENDER_CONFLICT",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_PLOT_RETURN_MISMATCH",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_PLOT_STYLE",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_PLOT_UNNAMED",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_POSITION",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_RENDER",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_RESERVED_OUTPUT_KEY",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_SERIES",
+      "docPage": "errors/rc2-ind-series"
+    },
+    {
+      "code": "RC2_IND_SERIES_CAPACITY",
+      "docPage": "errors/rc2-ind-series-capacity"
+    },
+    {
+      "code": "RC2_IND_SHAPE_ARGS",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_SHAPE_POSITION",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_SHAPE_UNKNOWN",
+      "docPage": null
+    },
+    {
+      "code": "RC2_IND_UNKNOWN_COLOR",
+      "docPage": null
+    },
+    {
+      "code": "RC2_INLINE_SHADOWS_PLATFORM",
+      "docPage": null
+    },
+    {
+      "code": "RC2_LITERAL",
+      "docPage": null
+    },
+    {
+      "code": "RC2_MATH_ARITY",
+      "docPage": null
+    },
+    {
+      "code": "RC2_MATH_UNKNOWN",
+      "docPage": null
+    },
+    {
+      "code": "RC2_MIXED_DELIVERABLE",
+      "docPage": null
+    },
+    {
+      "code": "RC2_MULTIPLE_STRATEGIES",
+      "docPage": null
+    },
+    {
+      "code": "RC2_MULTI_TRADE",
+      "docPage": "errors/rc2-multi-trade"
+    },
+    {
+      "code": "RC2_NO_DELIVERABLE",
+      "docPage": null
+    },
+    {
+      "code": "RC2_NO_EXECUTE",
+      "docPage": "errors/rc2-no-execute"
+    },
+    {
+      "code": "RC2_NO_SIZING",
+      "docPage": "errors/rc2-no-sizing"
+    },
+    {
+      "code": "RC2_NO_SYMBOL",
+      "docPage": "errors/rc2-no-symbol"
+    },
+    {
+      "code": "RC2_NO_TRADE",
+      "docPage": "errors/rc2-no-trade"
+    },
+    {
+      "code": "RC2_ORDER_MISSING",
+      "docPage": "errors/rc2-order-missing"
+    },
+    {
+      "code": "RC2_ORPHAN_INDICATORS",
+      "docPage": null
+    },
+    {
+      "code": "RC2_OVERRIDE_INVALID",
+      "docPage": "errors/rc2-override-invalid"
+    },
+    {
+      "code": "RC2_PARAM_DEFAULT",
+      "docPage": "errors/rc2-param-default"
+    },
+    {
+      "code": "RC2_PARAM_RESERVED",
+      "docPage": "errors/rc2-param-reserved"
+    },
+    {
+      "code": "RC2_PARAM_UNKNOWN_KWARG",
+      "docPage": "errors/rc2-param-unknown-kwarg"
+    },
+    {
+      "code": "RC2_PARSE",
+      "docPage": null
+    },
+    {
+      "code": "RC2_RESERVED_MATH",
+      "docPage": null
+    },
+    {
+      "code": "RC2_RETURN_VALUE",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SESSION_BAR",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SESSION_BARS",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SESSION_BODY",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SESSION_BROKER",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SESSION_DAYS",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SESSION_FIELD",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SESSION_LABEL",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SESSION_PERIOD",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SESSION_SETTLEMENT",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SESSION_TIMEZONE",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SIG_DATAFEED",
+      "docPage": "errors/rc2-sig-datafeed"
+    },
+    {
+      "code": "RC2_SIG_SYMBOL",
+      "docPage": "errors/rc2-sig-symbol"
+    },
+    {
+      "code": "RC2_SIG_UNKNOWN",
+      "docPage": "errors/rc2-sig-unknown"
+    },
+    {
+      "code": "RC2_SIZING_UNKNOWN",
+      "docPage": "errors/rc2-sizing-unknown"
+    },
+    {
+      "code": "RC2_STATE_AUGASSIGN_UNINIT",
+      "docPage": "errors/rc2-state-augassign-uninit"
+    },
+    {
+      "code": "RC2_STATE_DICT_KEY",
+      "docPage": "errors/rc2-state-dict-key"
+    },
+    {
+      "code": "RC2_STATE_DUPLICATE",
+      "docPage": null
+    },
+    {
+      "code": "RC2_STATE_EMPTY_DICT",
+      "docPage": "errors/rc2-state-empty-dict"
+    },
+    {
+      "code": "RC2_STATE_EMPTY_LIST",
+      "docPage": "errors/rc2-state-empty-list"
+    },
+    {
+      "code": "RC2_STATE_MIXED",
+      "docPage": "errors/rc2-state-mixed"
+    },
+    {
+      "code": "RC2_STATE_NESTED",
+      "docPage": "errors/rc2-state-nested"
+    },
+    {
+      "code": "RC2_STATE_PARAM_CLASH",
+      "docPage": "errors/rc2-state-param-clash"
+    },
+    {
+      "code": "RC2_STATE_REBIND_COLLECTION",
+      "docPage": "errors/rc2-state-rebind-collection"
+    },
+    {
+      "code": "RC2_STATE_RESERVED",
+      "docPage": "errors/rc2-state-reserved"
+    },
+    {
+      "code": "RC2_STATE_SYMBOL_CLASH",
+      "docPage": "errors/rc2-state-symbol-clash"
+    },
+    {
+      "code": "RC2_STATE_TYPE",
+      "docPage": null
+    },
+    {
+      "code": "RC2_STATE_TYPE_REASSIGN",
+      "docPage": "errors/rc2-state-type-reassign"
+    },
+    {
+      "code": "RC2_SYMBOL_BROKER",
+      "docPage": "errors/rc2-symbol-broker"
+    },
+    {
+      "code": "RC2_SYMBOL_EXTRA_POSITIONAL",
+      "docPage": "errors/rc2-symbol-extra-positional"
+    },
+    {
+      "code": "RC2_SYMBOL_TICKER",
+      "docPage": "errors/rc2-symbol-ticker"
+    },
+    {
+      "code": "RC2_SYMBOL_TRADE",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SYMBOL_UNKNOWN",
+      "docPage": null
+    },
+    {
+      "code": "RC2_SYMBOL_UNKNOWN_KWARG",
+      "docPage": "errors/rc2-symbol-unknown-kwarg"
+    },
+    {
+      "code": "RC2_TIMEZONE_UNKNOWN",
+      "docPage": "errors/rc2-timezone-unknown"
+    },
+    {
+      "code": "RC2_UNKNOWN_INDICATOR",
+      "docPage": "errors/rc2-unknown-indicator"
+    },
+    {
+      "code": "RC2_UNKNOWN_SESSION",
+      "docPage": "errors/rc2-unknown-session"
+    },
+    {
+      "code": "RC2_UNSUPPORTED",
+      "docPage": null
+    },
+    {
+      "code": "RC2_VALUE_AT_MULTIVALUE",
+      "docPage": null
+    },
+    {
+      "code": "SDK001",
+      "docPage": null
+    },
+    {
+      "code": "SDK002",
+      "docPage": null
+    },
+    {
+      "code": "SDK003",
+      "docPage": null
+    },
+    {
+      "code": "SDK010",
+      "docPage": "errors/sdk010"
+    },
+    {
+      "code": "SDK011",
+      "docPage": "errors/sdk011"
+    },
+    {
+      "code": "SDK012",
+      "docPage": "errors/sdk012"
+    },
+    {
+      "code": "SDK014",
+      "docPage": null
+    }
+  ],
+  "verbs": [
+    {
+      "name": "buy",
+      "role": "entry",
+      "direction": "long",
+      "positionalQty": "forbidden",
+      "argRuleDiagnostic": "RC2_ENTRY_EXTRA_ARG",
+      "kwargs": [
+        "qty",
+        "percent",
+        "stop",
+        "reason"
+      ],
+      "docLine": "- buy(symbol, ...) — ENTRY long. No positional quantity — auto-sized by the sizing model; an extra positional arg is RC2_ENTRY_EXTRA_ARG. Kwargs: qty= (FixedQuantity only), percent= (FixedCapital/Compounding only), stop=, reason=. Crossing qty=/percent= with the wrong sizing model is RC2_OVERRIDE_INVALID."
+    },
+    {
+      "name": "sell_short",
+      "role": "entry",
+      "direction": "short",
+      "positionalQty": "forbidden",
+      "argRuleDiagnostic": "RC2_ENTRY_EXTRA_ARG",
+      "kwargs": [
+        "qty",
+        "percent",
+        "stop",
+        "reason"
+      ],
+      "docLine": "- sell_short(symbol, ...) — ENTRY short. Identical rules to buy."
+    },
+    {
+      "name": "sell",
+      "role": "exit",
+      "direction": "long",
+      "positionalQty": "required",
+      "argRuleDiagnostic": "RC2_EXIT_NO_QTY",
+      "kwargs": [
+        "stop",
+        "reason"
+      ],
+      "docLine": "- sell(symbol, qty, ...) — EXIT/reduce long. Positional quantity REQUIRED; omitting it is RC2_EXIT_NO_QTY. Kwargs: stop=, reason= only — qty= or percent= is RC2_EXIT_NO_KWARGS."
+    },
+    {
+      "name": "buy_to_cover",
+      "role": "exit",
+      "direction": "short",
+      "positionalQty": "required",
+      "argRuleDiagnostic": "RC2_EXIT_NO_QTY",
+      "kwargs": [
+        "stop",
+        "reason"
+      ],
+      "docLine": "- buy_to_cover(symbol, qty, ...) — EXIT/reduce short. Identical rules to sell."
+    },
+    {
+      "name": "order",
+      "role": "raw",
+      "direction": "either",
+      "positionalQty": "kwarg-only",
+      "argRuleDiagnostic": "RC2_ORDER_MISSING",
+      "kwargs": [
+        "qty",
+        "direction",
+        "stop",
+        "reason"
+      ],
+      "docLine": "- order(symbol, qty=N, direction=Buy|Sell, ...) — RAW order (pyramiding/hedging). Both qty= and direction= REQUIRED; omitting either is RC2_ORDER_MISSING. Kwargs: stop=, reason=."
+    }
+  ],
+  "paramKwargs": [
+    "min",
+    "max",
+    "opt_min",
+    "opt_max",
+    "opt_step"
+  ],
+  "symbolKwargs": [
+    "ticker",
+    "broker",
+    "session",
+    "trade"
+  ],
+  "builtins": {
+    "allowed": [
+      "abs",
+      "bool",
+      "float",
+      "int",
+      "len",
+      "max",
+      "min",
+      "print",
+      "round"
+    ],
+    "loopOnly": [
+      "range"
+    ],
+    "namespaces": [
+      "math"
+    ],
+    "blocked": [
+      "all",
+      "any",
+      "enumerate",
+      "eval",
+      "exec",
+      "filter",
+      "map",
+      "open",
+      "sorted",
+      "sum",
+      "type",
+      "zip"
+    ]
+  },
+  "indicators": [
+    {
+      "name": "SMA",
+      "displayName": "Simple Moving Average",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "EMA",
+      "displayName": "Exponential Moving Average",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "Momentum",
+      "displayName": "Momentum",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "ROC",
+      "displayName": "Rate of Change",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "PriceOscillator",
+      "displayName": "Price Oscillator",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "PercentPriceOscillator",
+      "displayName": "Percent Price Oscillator",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "StochasticClose",
+      "displayName": "Stochastic Close",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "WilliamsClose",
+      "displayName": "Williams Close",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "DonchianHigh",
+      "displayName": "Donchian High",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "DonchianLow",
+      "displayName": "Donchian Low",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "DonchianMid",
+      "displayName": "Donchian Mid",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "RSI",
+      "displayName": "Relative Strength Index",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "Signals",
+      "displayName": "Crossover Signals",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "StdDev",
+      "displayName": "Standard Deviation",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "PriceChannelWidth",
+      "displayName": "Price Channel Width",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "NormalizedRange",
+      "displayName": "Normalized Range",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "Aroon",
+      "displayName": "Aroon",
+      "outputs": [
+        "up",
+        "down",
+        "oscillator"
+      ]
+    },
+    {
+      "name": "TrendIntensity",
+      "displayName": "Trend Intensity",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "MADeviation",
+      "displayName": "MA Deviation",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "VolatilityStdDev",
+      "displayName": "Annualized Volatility",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "Volume",
+      "displayName": "Volume",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "WMA",
+      "displayName": "Weighted Moving Average",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "MACD",
+      "displayName": "MACD",
+      "outputs": [
+        "line",
+        "signal",
+        "histogram"
+      ]
+    },
+    {
+      "name": "BollingerBands",
+      "displayName": "Bollinger Bands",
+      "outputs": [
+        "upper",
+        "mid",
+        "lower"
+      ]
+    },
+    {
+      "name": "ATR",
+      "displayName": "Average True Range",
+      "outputs": [
+        "value"
+      ]
+    },
+    {
+      "name": "CCI",
+      "displayName": "Commodity Channel Index",
+      "outputs": [
+        "value"
+      ]
+    }
+  ],
+  "emissionModes": {
+    "modes": [
+      "analyzed",
+      "passthrough",
+      "interpreter"
+    ],
+    "retired": [
+      "mvp"
+    ],
+    "passthroughForcers": [
+      "value_at",
+      "weekday",
+      "astimezone"
+    ],
+    "graphNoOps": [
+      "print"
+    ]
+  }
+}

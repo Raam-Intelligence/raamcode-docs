@@ -1,8 +1,8 @@
-# Rolling Channel Breakout (Sessions H/L)
+# Rolling Channel Breakout (Session H/L)
 
-End-to-end example exercising the persistent-state collection features added in v1: class-body **list** and **dict** declarations, **for-loop** iteration, **subscript reads/writes**, **augmented assignment**, and **helper-method** index writes.
+An end-to-end example of the persistent-state collection features: class-body **list** and **dict** declarations, **for-loop** iteration, **subscript reads and writes**, **augmented assignment**, and **helper-method index writes**.
 
-The strategy tracks the high and low of every 3-minute bar that falls into one of five global trading sessions (Asian, London, NY-overlap, NY-afternoon, NY-close), then trades breakouts of the all-session range.
+The strategy tracks the high and low of every bar that falls into one of five global trading sessions (Asian, London, NY overlap, NY afternoon, NY close), then trades breakouts of the all-session range.
 
 ```raamcode
 class GlobalSessionsBreakout(Strategy):
@@ -17,27 +17,28 @@ class GlobalSessionsBreakout(Strategy):
     # idx 3 = ny_afternoon (19:00 - 20:00)
     # idx 4 = ny_close     (20:30 - 23:00)
     session_highs = [0.0]*5
-    session_lows  = [999999.0]*5
+    session_lows = [999999.0]*5
 
-    # ── Per-session trade counters — dict keyed by name for readable logs ──
+    # ── Per-session trade counters — a dict keyed by name, for readable reasons ──
     trade_counts = {
-        "asian":        0,
-        "london":       0,
-        "ny_overlap":   0,
+        "asian": 0,
+        "london": 0,
+        "ny_overlap": 0,
         "ny_afternoon": 0,
-        "ny_close":     0,
+        "ny_close": 0,
     }
 
     def execute(self):
-        # Convert wall-clock to minutes-since-midnight so window checks are one comparison each.
+        # Wall-clock as minutes since midnight, so each window check is one comparison.
         t = self.trade.timestamp.hour * 60 + self.trade.timestamp.minute
 
         # ── Update per-session H/L through a helper ──
-        # Helper methods can mutate collection state via index writes (P5 — propagates through
-        # the shared slot reference). Scalar rebinding inside helpers is still rejected.
+        # Helpers may mutate collection state via index writes — those propagate, because
+        # the slot holds a reference both sides share. Rebinding a SCALAR inside a helper
+        # does not, and is refused.
         self.update_session_extremes(t)
 
-        # ── Aggregate H-of-Hs and L-of-Ls via for-x-in-list iteration ──
+        # ── Aggregate high-of-highs and low-of-lows by iterating the lists ──
         max_high = 0.0
         min_low = 999999.0
         for h in self.session_highs:
@@ -47,10 +48,10 @@ class GlobalSessionsBreakout(Strategy):
             if lo < min_low:
                 min_low = lo
 
-        # ── Break above all-session high → long ──
+        # ── Break above the all-session high → long ──
         if self.trade.close > max_high and self.trade.is_flat and max_high > 0.0:
-            # Tag the trade with whichever session we're in. Each branch increments the
-            # dict counter via augmented assignment (key evaluated once per write).
+            # Tag the trade with whichever session we are in; each branch bumps the
+            # dict counter through augmented assignment.
             if t >= 180 and t < 420:
                 self.trade_counts["asian"] += 1
                 self.buy(self.trade, reason=f"Asian breakout above {max_high:.2f}")
@@ -67,7 +68,7 @@ class GlobalSessionsBreakout(Strategy):
                 self.trade_counts["ny_close"] += 1
                 self.buy(self.trade, reason=f"NY close breakout above {max_high:.2f}")
 
-        # ── Break below all-session low → exit ──
+        # ── Break below the all-session low → exit ──
         if self.trade.close < min_low and self.trade.is_long:
             self.sell(self.trade, self.trade.position,
                       reason=f"Break below all-session low {min_low:.2f}")
@@ -110,147 +111,141 @@ class GlobalSessionsBreakout(Strategy):
             if self.trade.low < self.session_lows[4]:
                 self.session_lows[4] = self.trade.low
 
-        return 0   # helpers return decimal; return value unused here
+        return 0   # helpers return a number; this one's result is unused
 ```
 
 ## Walkthrough
 
-### Why two parallel collections
+### Why two shapes of collection
 
-`session_highs` and `session_lows` are **lists** indexed by integer (0..4 → session). `trade_counts` is a **dict** keyed by string. Both are valid; the choice depends on the access pattern:
+`session_highs` and `session_lows` are **lists** indexed by integer (0..4 → session). `trade_counts` is a **dict** keyed by string. Both are valid; pick by access pattern:
 
-- **List + integer index**: fastest, smallest memory; the index → meaning mapping lives in a comment. Best when the position is the natural identifier (rolling buffer, fixed-size grid).
-- **Dict + string key**: self-documenting at every access site (`self.trade_counts["asian"]`). Slightly more memory, slightly slower (still nanoseconds at this scale). Best when the names matter — e.g., when you want them to appear in log strings.
+- **List + integer index** — smallest and fastest; the index-to-meaning mapping lives in a comment. Best when position IS the identity (a rolling buffer, a fixed grid).
+- **Dict + string key** — self-documenting at every call site (`self.trade_counts["asian"]`). Best when the names matter, e.g. because they end up in a `reason=` string.
 
-Mixing both in one strategy is fine. Use whichever reads better at each call site.
+Mixing both in one strategy is fine. Use whichever reads better where you are.
 
-### Class-body declaration form
+### The class-body declaration form
 
-```raamcode
-session_highs = [0.0]*5
-session_lows  = [999999.0]*5
-trade_counts = {
-    "asian":        0,
-    "london":       0,
-    "ny_overlap":   0,
-    "ny_afternoon": 0,
-    "ny_close":     0,
-}
-```
+Three things to notice in the declarations above:
 
-Three things to notice:
-
-1. **`[0.0]*5`** is the `[<literal>]*N` shortcut — equivalent to `[0.0, 0.0, 0.0, 0.0, 0.0]`. The literal element fixes the element type as `decimal`; `*5` produces the initial length. Use whichever form reads better — they produce the same five-element list of decimals.
-2. **`[999999.0]*5`** uses a sentinel high value so any real price is lower on the first bar in-session. (`0.0` wouldn't work for tracking minimums — every real price would beat it.)
-3. **Dict literal** with explicit string keys and `int` values. Mixed-type values raise `RC2_STATE_MIXED`; nested values raise `RC2_STATE_NESTED`; non-string keys raise `RC2_STATE_DICT_KEY`.
+1. **`[0.0]*5`** is the `[<literal>]*N` shortcut — the same list as `[0.0, 0.0, 0.0, 0.0, 0.0]`. The literal element pins the type as decimal; `*5` sets the initial length.
+2. **`[999999.0]*5`** uses a sentinel *high* value so that the first real low in a session beats it. `0.0` would not work for a minimum — every real price is above it.
+3. The **dict literal** has string keys and `int` values throughout. Mixed value types raise [`RC2_STATE_MIXED`](../errors/rc2-state-mixed); nested values raise [`RC2_STATE_NESTED`](../errors/rc2-state-nested); non-string keys raise [`RC2_STATE_DICT_KEY`](../errors/rc2-state-dict-key).
 
 ### Helper-method index writes propagate
 
-`update_session_extremes` writes to `self.session_highs[i]` from inside a helper:
+`update_session_extremes` writes `self.session_highs[i]` from inside a helper, and the change is visible to the next bar. The slot holds a reference to one list that both `execute()` and the helper see; an index write mutates that shared list.
 
-```raamcode
-def update_session_extremes(self, t):
-    if t >= 180 and t < 420:
-        if self.trade.high > self.session_highs[0]:
-            self.session_highs[0] = self.trade.high     # ✅ propagates
-        ...
-```
-
-This works because the slot holds a reference to the same list that `execute()` and the helper both see. Index writes mutate that shared list — the change is visible to the next caller bar.
-
-If the helper instead tried `self.session_highs = [0.0, 0.0, 0.0, 0.0, 0.0]` (a rebind), it would raise `RC2_STATE_REBIND_COLLECTION` — and even if rebinding were allowed, the rebind would only affect the helper's local copy of `state`, not the caller's. The index-write rule lets helpers do useful collection mutation without that footgun.
+A helper that tried `self.session_highs = [0.0, 0.0, 0.0, 0.0, 0.0]` instead would raise [`RC2_STATE_REBIND_COLLECTION`](../errors/rc2-state-rebind-collection) — and a helper that rebinds a *scalar* raises [`RC2_HELPER_STATE_WRITE`](../errors/rc2-helper-state-write), because that write would not survive the return. The index-write rule is what lets helpers do useful collection work without that footgun.
 
 ### Iteration to compute the aggregate range
 
-```raamcode
-max_high = 0.0
-for h in self.session_highs:
-    if h > max_high:
-        max_high = h
-```
-
-`for h in self.session_highs:` iterates the **values** of the list. The loop variable `h` is a fresh local — it doesn't conflict with anything declared elsewhere.
-
-For dicts, the same form iterates **keys** (Python default):
+`for h in self.session_highs:` iterates the list's **values**; `h` is a fresh local that cannot collide with anything declared elsewhere. For dicts the same form iterates **keys**, which is Python's own default — pair it with a lookup:
 
 ```raamcode
-for session_name in self.trade_counts:
-    count = self.trade_counts[session_name]
-    ...
+class SessionTotals(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
+    trade_counts = {"asian": 0, "london": 0, "ny_close": 0}
+    total = 0
+
+    def execute(self):
+        self.total = 0
+        for session_name in self.trade_counts:
+            self.total = self.total + self.trade_counts[session_name]
+
+        if self.total > 10 and self.trade.is_flat:
+            self.buy(self.trade, reason=f"{self.total} session breakouts so far")
 ```
 
 ### Augmented assignment on dict values
 
-```raamcode
-self.trade_counts["asian"] += 1
-```
-
-RaamCode evaluates the **key expression once** before the read-modify-write. The "evaluated once" guarantee matters when the key expression has side effects — rare in straight-line strategy code, but RaamCode is defensive about it.
+`self.trade_counts["asian"] += 1` evaluates the key expression **once** before the read-modify-write.
 
 ## What this example exercises
 
-| Feature | Where in the code |
+| Feature | Where |
 |---|---|
 | Class-body list literal (`[0.0]*5`) | `session_highs`, `session_lows` |
 | Class-body dict literal | `trade_counts` |
 | List subscript read | `self.session_highs[0]` |
 | List subscript write | `self.session_highs[0] = self.trade.high` |
 | Dict subscript write (augmented) | `self.trade_counts["asian"] += 1` |
-| `for x in self.list` | `for h in self.session_highs` |
-| Helper-method collection mutation | `update_session_extremes` writes through `self.session_highs[i]` |
-| `self.trade.timestamp.hour / .minute` | The `t = ...` computation at the top of `execute()` (already supported) |
+| `for x in self.<list>` | `for h in self.session_highs` |
+| Helper-method collection mutation | `update_session_extremes` |
+| `self.trade.timestamp.hour` / `.minute` | the `t = …` line at the top of `execute()` |
 
 ## Common modifications
 
 ### Reset H/L per day
 
-The version above accumulates lifetime per-session H/L — the asian-session high keeps climbing across days. For "today's H/L only," add a `last_minute` scalar and reset when the clock crosses each session start:
+The version above accumulates lifetime per-session extremes — the Asian high keeps climbing across days. For "today only", keep a `last_minute` scalar and clear the slot when the clock crosses each session start:
 
 ```raamcode
-last_minute = 0   # scalar persistent state
+class DailyReset(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
+    session_highs = [0.0]*5
+    session_lows = [999999.0]*5
+    last_minute = 0.0
 
-def execute(self):
-    t = self.trade.timestamp.hour * 60 + self.trade.timestamp.minute
+    def execute(self):
+        t = self.trade.timestamp.hour * 60 + self.trade.timestamp.minute
 
-    # Detect transition into the asian session window and clear that slot.
-    if t >= 180 and self.last_minute < 180:
-        self.session_highs[0] = 0.0
-        self.session_lows[0] = 999999.0
+        # Detect the transition INTO the asian window and clear that slot.
+        if t >= 180 and self.last_minute < 180:
+            self.session_highs[0] = 0.0
+            self.session_lows[0] = 999999.0
 
-    # (... same pattern for the other four sessions)
+        # (…the same pattern for the other four sessions)
 
-    self.last_minute = t
+        self.last_minute = t
 
-    # ... rest of execute()
+        if self.trade.high > self.session_highs[0]:
+            self.session_highs[0] = self.trade.high
+        if self.trade.close > self.session_highs[0] and self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
 ### Trade only the first breakout per session
 
-Add a `dict[str, bool]` to track which sessions already triggered a trade:
+Add a `dict[str, bool]` recording which sessions have already fired:
 
 ```raamcode
-already_traded = {
-    "asian":        False,
-    "london":       False,
-    "ny_overlap":   False,
-    "ny_afternoon": False,
-    "ny_close":     False,
-}
+class FirstBreakoutOnly(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
+    session_highs = [0.0]*5
+    already_traded = {
+        "asian": False,
+        "london": False,
+        "ny_overlap": False,
+        "ny_afternoon": False,
+        "ny_close": False,
+    }
 
-def execute(self):
-    ...
-    if self.trade.close > max_high and self.trade.is_flat and max_high > 0.0:
-        if t >= 180 and t < 420 and not self.already_traded["asian"]:
-            self.already_traded["asian"] = True
-            self.buy(self.trade, reason="First asian breakout")
-        # (... same pattern for other sessions)
+    def execute(self):
+        t = self.trade.timestamp.hour * 60 + self.trade.timestamp.minute
+
+        if self.trade.close > self.session_highs[0] and self.trade.is_flat:
+            if t >= 180 and t < 420 and not self.already_traded["asian"]:
+                self.already_traded["asian"] = True
+                self.buy(self.trade, reason="First asian breakout")
+            # (…the same pattern for the other sessions)
 ```
 
 ## Common diagnostics
 
 | If you see | … the most likely cause |
 |---|---|
-| [`RC2_STATE_DECL_REQUIRED`](../errors/rc2-state-decl-required) | You tried to write `self.list[i] = ...` without declaring the list in the class body. |
-| [`RC2_STATE_REBIND_COLLECTION`](../errors/rc2-state-rebind-collection) | You wrote `self.list = [...]` or `self.dict = {...}` inside `execute()`. Mutate via index/key writes instead. |
-| [`RC2_STATE_EMPTY_LIST`](../errors/rc2-state-empty-list) | You wrote `name = []` in the class body. Use `[0.0]*0` (or the explicit element type literal) to pin the element type. |
-| `RC2_HELPER_STATE_WRITE` | A helper tried to rebind a *scalar* — move the assignment to `execute()`. Collection index/key writes from helpers are allowed and do not trigger this. |
+| [`RC2_ASSIGN_LHS`](../errors/rc2-assign-lhs) | You wrote `self.list[i] = …` without declaring the list in the class body — or the slot is a scalar. |
+| [`RC2_STATE_REBIND_COLLECTION`](../errors/rc2-state-rebind-collection) | You wrote `self.list = [...]` or `self.dict = {...}` inside `execute()`. Mutate by index or key instead. |
+| [`RC2_STATE_EMPTY_LIST`](../errors/rc2-state-empty-list) | You wrote `name = []` in the class body. Use `[0.0]*0` to pin the element type. |
+| [`RC2_HELPER_STATE_WRITE`](../errors/rc2-helper-state-write) | A helper rebound a *scalar*. Move that assignment to `execute()`; collection index and key writes from helpers are fine. |
+
+## Related
+
+- [Persistent State](../language/persistent-state)
+- [For Loops](../language/for-loops)
+- [Helper Methods](../language/helper-methods)

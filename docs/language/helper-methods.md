@@ -27,14 +27,18 @@ class RiskManaged(Strategy):
 
 ## Signature rules
 
-- First argument must be `self` (`RC2_HELPER_SIGNATURE`).
+- First argument must be `self` ([`RC2_HELPER_SIGNATURE`](../errors/rc2-helper-signature)).
 - All other arguments are positional and untyped.
-- Default argument values are allowed.
+- Every call must pass **every** declared parameter.
 
-```raamcode
-def my_helper(self, period, multiplier=1.5):     # ✅
+```python
+def my_helper(self, period, multiplier):     # ✅
     ...
 ```
+
+::: warning A default value parses, but does not make the argument optional
+`def my_helper(self, period, multiplier=1.5)` is accepted by the parser, and then the arity check counts `multiplier` anyway — calling `self.my_helper(20)` is [`RC2_HELPER_ARITY`](../errors/rc2-helper-arity). Write the parameters you intend callers to pass, and pass all of them.
+:::
 
 ## What helpers can access
 
@@ -43,7 +47,7 @@ def my_helper(self, period, multiplier=1.5):     # ✅
 | Params | `self.fast`, `self.risk_pct`, etc. |
 | Symbols and OHLCV | `self.trade.close`, `self.spy.high`. |
 | Position helpers | `self.trade.is_long`, etc. |
-| Persistent state | Read freely. Scalar **rebinding** is rejected (`RC2_HELPER_STATE_WRITE` — see below). Collection **index/key writes** are allowed. |
+| Persistent state | Read and write `self.my_counter`. |
 | Strategy properties | `self.capital`, `self.bar_count`. |
 | Other helpers | Call them like any method. |
 | Order verbs | `self.buy(...)`, `self.sell(...)` work from helpers too. |
@@ -53,7 +57,7 @@ def my_helper(self, period, multiplier=1.5):     # ✅
 
 **Indicator locals.** Indicators live in `execute()`'s local scope. Helpers don't see them.
 
-```raamcode
+```python
 def execute(self):
     rsi = RSI(14, on=self.trade)
     self.check_signal(rsi)            # ✅ pass it in explicitly
@@ -64,7 +68,7 @@ def check_signal(self, rsi):
     return False
 ```
 
-```raamcode
+```python
 def execute(self):
     rsi = RSI(14, on=self.trade)
     self.check_signal()               # tries to read rsi from helper scope
@@ -78,20 +82,9 @@ If a helper needs an indicator value, pass it as an argument. Same for any other
 
 ## Helpers and persistent state
 
-Reading state always works. Writing splits by mechanism:
+Helpers **read** persistent state freely. What they cannot do is **rebind a scalar** slot: `self.counter = …` inside a helper does not propagate back to the caller, so rather than let the write vanish, the transpiler refuses it.
 
-| Write shape | In helpers? | Why |
-|---|---|---|
-| `self.scalar = expr` | ❌ `RC2_HELPER_STATE_WRITE` | Helpers get `state` by value — a rebind mutates a local copy that doesn't propagate to the caller. Silent footgun. |
-| `self.scalar += expr` | ❌ `RC2_HELPER_STATE_WRITE` | Augmented scalar reduces to the same rebind shape. |
-| `self.list[i] = expr` | ✅ allowed | Mutates through the shared slot reference. The change propagates. |
-| `self.dict[k] = expr` | ✅ allowed | Same — shared reference. |
-| `self.list[i] += expr` | ✅ allowed | Same. |
-| `self.dict[k] += expr` | ✅ allowed | Same. |
-
-Concretely:
-
-```raamcode
+```raamcode-invalid RC2_HELPER_STATE_WRITE
 class Bad(Strategy):
     trade = Symbol()
     sizing = FixedQuantity()
@@ -99,54 +92,46 @@ class Bad(Strategy):
 
     def execute(self):
         self.bump()
+        if self.trade.is_flat:
+            self.buy(self.trade)
 
     def bump(self):
-        self.counter = self.counter + 1     # ❌ RC2_HELPER_STATE_WRITE
+        self.counter = self.counter + 1     # ❌ scalar rebind inside a helper
+        return 0
 ```
 
-The rebind in `bump()` mutates a local copy of `state`; the caller's `state` is unchanged. Move the assignment to `execute()`:
+Index and key writes into a class-body list or dict **are** allowed from a helper — those mutate through a reference both sides share, so the change survives the return:
 
 ```raamcode
 class Good(Strategy):
     trade = Symbol()
     sizing = FixedQuantity()
-    counter = 0
-
-    def execute(self):
-        if self.should_bump():
-            self.counter = self.counter + 1     # ✅ — rebind happens in execute()
-
-    def should_bump(self):
-        return self.trade.close > self.trade.open
-```
-
-For collections, helpers are fine — element / key writes propagate via the shared reference:
-
-```raamcode
-class HelperOK(Strategy):
-    trade = Symbol()
-    sizing = FixedCapital()
-    recent_highs = [0.0]*5
+    session_highs = [0.0]*5
     counts = {"up": 0, "down": 0}
 
     def execute(self):
-        self.shift_in_high()                    # ✅ — list mutation propagates
-        if self.trade.close > self.trade.open:
-            self.bump_up()                       # ✅ — dict mutation propagates
+        self.update_extremes()
+        if self.trade.close > self.session_highs[0] and self.trade.is_flat:
+            self.buy(self.trade)
 
-    def shift_in_high(self):
-        for i in range(4):
-            self.recent_highs[i] = self.recent_highs[i+1]
-        self.recent_highs[4] = self.trade.high
-
-    def bump_up(self):
-        self.counts["up"] += 1                  # ✅ — propagates through shared dict reference
+    def update_extremes(self):
+        if self.trade.high > self.session_highs[0]:
+            self.session_highs[0] = self.trade.high     # ✅ index write — propagates
+            self.counts["up"] += 1                      # ✅ key write — propagates
+        return 0
 ```
+
+If a helper really has to change a scalar, have it **return** the new value and let `execute()` do the assignment.
 
 ## Common diagnostics
 
 | Code | What it means |
 |---|---|
-| `RC2_HELPER_SIGNATURE` | First arg isn't `self`. |
-| `RC2_HELPER_ARITY` | Helper called with wrong number of args. |
-| `RC2_HELPER_STATE_WRITE` | Helper tried to rebind scalar state (`self.x = …`). Move it to `execute()`, or use collection index / key writes if appropriate. |
+| [`RC2_HELPER_SIGNATURE`](../errors/rc2-helper-signature) | First arg isn't `self`. |
+| [`RC2_HELPER_ARITY`](../errors/rc2-helper-arity) | Helper called with the wrong number of args. |
+| [`RC2_HELPER_STATE_WRITE`](../errors/rc2-helper-state-write) | Helper rebound a **scalar** state slot. Index and key writes into collections are fine. |
+
+## Related
+
+- [Persistent State](./persistent-state)
+- [For Loops](./for-loops)

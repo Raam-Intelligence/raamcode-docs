@@ -1,0 +1,166 @@
+# RaamCode
+
+> RaamCode is the Python-syntax DSL that powers Raamtrade strategies. It compiles to sandboxed C# at strategy-publish time via Roslyn; no Python runtime exists. The transpiler is the sandbox — no imports, no I/O, no network, no threading. RaamCode covers strategy authoring (entry verbs, exit rules, sizing, position helpers), built-in indicators, custom indicators, multi-symbol data feeds, sessions, and persistent state.
+
+The full canonical content is at [llms-full.txt](/llms-full.txt). The links below point to focused pages — use them when you need a specific primitive rather than the whole reference.
+
+## Getting started
+
+- [Why RaamCode](/docs/): five-paragraph overview of the language shape and the five core concepts.
+- [Quickstart](/docs/getting-started): build, backtest, and read results for a complete MA-cross strategy in five minutes.
+
+## Language reference
+
+- [Overview](/docs/language/overview): orientation, the ten Python instincts that break in RaamCode, where the truth lives.
+- [Strategy anatomy](/docs/language/anatomy): the exact shape every Strategy class must follow — required pieces, class-body rules, multi-symbol layout.
+- [Param()](/docs/language/params): tunable strategy inputs — signature, hard bounds, optimizer-grid hints, supported types (int/float/bool only).
+- [Symbol()](/docs/language/symbols): instrument slots — single-symbol implicit trade flag, multi-symbol data feeds, constructor arguments.
+- [Sizing](/docs/language/sizing): the required `sizing = ...` declaration. FixedQuantity, FixedCapital, Compounding — their compute rules, WFA behaviour, override kwargs.
+- [Indicators](/docs/language/indicators): declaration rules, `on=` source kinds, reading values, crossover detection, chaining, multi-value access.
+- [Order verbs](/docs/language/order-verbs): buy / sell_short / sell / buy_to_cover / order — when each fits, kwarg matrix per sizing model, fill timing (T+1 markets, trigger price for stops/limits).
+- [Position helpers](/docs/language/position-helpers): `self.trade.is_flat` / `.is_long` / `.position` etc. — why they live on the symbol slot, not on self.
+- [OHLCV access](/docs/language/ohlcv): per-bar price data from any symbol; why historical access uses indicators rather than arrays.
+- [Exit rules](/docs/language/exit-rules): stop_loss / take_profit / trailing_stop as function calls, tick-by-tick checks, dynamic re-registration, manual vs rule exits.
+- [Strategy properties](/docs/language/strategy-properties): read-only properties on self — capital, initial_capital, bar_count, ready; one logic in every mode (deliberately no mode or warmup flag).
+- [Persistent state](/docs/language/persistent-state): scalar slots (`self.x = ...`, first-assignment type fixing) and class-body list/dict slots (literal-pinned element type, mutate-don't-rebind), walk-forward reset semantics.
+- [For loops](/docs/language/for-loops): the three loop shapes — `range(stop)` / `range(start, stop)`, list iteration, dict-key iteration — `len()`, the rolling-window idiom, and what is refused (`while`, `break`, three-arg `range`, `.items()`).
+- [Helper methods](/docs/language/helper-methods): user methods on the strategy class — signature rules, what they can access, the indicator-locals restriction.
+- [Custom indicators](/docs/language/custom-indicators): Indicator subclasses, compute() signature, Series buffers, single-value vs multi-value returns, TR example.
+- [Sessions](/docs/language/sessions): the universal bar-timing contract — timezone, days, explicit bar tuples, broker pass-through, platform daily sessions (USEquityDaily, Daily1615).
+- [Python subset](/docs/language/python-subset): what works (control flow, arithmetic, f-strings and their supported format specs, ternaries, allowed builtins including `print`, ambient `math.*`), what's blocked (imports, try/except, async, lambda, eval, open, ad-hoc collections).
+
+## Indicator catalog
+
+- [Catalog overview](/docs/indicators/): all 26 seeded platform indicators — identifier, chart label, output shape, common use. The identifier is what a strategy writes; the label is what the chart picker shows.
+- [SMA](/docs/indicators/sma): simple moving average — signature, formula, warmup, variants (high/volume/chained).
+- [EMA](/docs/indicators/ema): exponentially-weighted moving average — formula with smoothing constant α, Wilder seeding, pullback example.
+- [WMA](/docs/indicators/wma): linearly-weighted moving average — newest bar weighted highest, hard window, crossover example.
+- [RSI](/docs/indicators/rsi): Wilder-smoothed RSI bounded 0..100 — formula, warmup, classic 30/70 mean-reversion example.
+- [MACD](/docs/indicators/macd): multi-value (.line/.signal/.histogram) — fast EMA − slow EMA with signal EMA, histogram-sign trend example.
+- [BollingerBands](/docs/indicators/bollinger-bands): multi-value (.upper/.mid/.lower) — SMA ± deviations·stddev envelope (population σ), band-touch reversion example.
+- [ATR](/docs/indicators/atr): Wilder average true range over HLC — seeding, percentage-of-price normalization, ATR-scaled stop conversion.
+- [CCI](/docs/indicators/cci): commodity channel index on typical price — 0.015·MAD scaling, ±100 thresholds, reversion example.
+- [ROC](/docs/indicators/roc): percentage rate of change over N bars — threshold/zero-line usage, Momentum comparison.
+- [Momentum](/docs/indicators/momentum): raw rate of change (close − close N bars ago) — unbounded; normalization advice.
+- [StdDev](/docs/indicators/stddev): population standard deviation — formula and custom-band construction example.
+- [Aroon](/docs/indicators/aroon): multi-value (.up/.down/.oscillator) — formula, threshold interpretation, why crossed_above doesn't apply.
+- [PriceOscillator](/docs/indicators/priceoscillator): fast SMA − slow SMA, two-argument constructor (fast_period, slow_period).
+- [PercentPriceOscillator](/docs/indicators/percentpriceoscillator): the same difference as a percentage of the slow SMA — comparable across instruments.
+- [StochasticClose](/docs/indicators/stochasticclose): close-only stochastic, 0..100, returns 50 before warmup.
+- [WilliamsClose](/docs/indicators/williamsclose): Williams %R on closes, −100..0, returns −50 before warmup.
+- [DonchianHigh](/docs/indicators/donchianhigh): rolling maximum of closes — dynamic resistance.
+- [DonchianLow](/docs/indicators/donchianlow): rolling minimum of closes — dynamic support.
+- [DonchianMid](/docs/indicators/donchianmid): midpoint of the Donchian channel; returns the current close before warmup.
+- [PriceChannelWidth](/docs/indicators/pricechannelwidth): Donchian channel width (max − min) as an absolute volatility measure.
+- [NormalizedRange](/docs/indicators/normalizedrange): channel width as a percentage of the midpoint.
+- [TrendIntensity](/docs/indicators/trendintensity): percentage deviation of price from its SMA.
+- [MADeviation](/docs/indicators/madeviation): absolute distance between price and its SMA.
+- [VolatilityStdDev](/docs/indicators/volatilitystddev): annualized volatility — stddev of log returns × √252. Returns a FRACTION (0.24), not a percent.
+- [Signals](/docs/indicators/signals): fast-SMA line with triangle markers on price/MA crossovers; the markers are chart-only.
+- [Volume](/docs/indicators/volume): per-bar volume tinted by candle direction — chart-only in practice; read `self.trade.volume` from a strategy.
+
+## Examples
+
+- [Examples gallery](/docs/examples/): six complete annotated strategies, each with a copy-paste source and a walkthrough.
+- [Buy and Hold](/docs/examples/buy-and-hold): minimal valid strategy — explains the floor (Strategy subclass, Symbol, sizing, execute).
+- [MA Cross](/docs/examples/ma-cross): two SMAs, crossover entry/exit, stop_loss + take_profit, optimizer tuning notes.
+- [RSI Mean Reversion](/docs/examples/rsi-mean-reversion): single RSI, threshold crossings, f-string reasons, regime-filter variant.
+- [Bollinger Bounce](/docs/examples/bollinger-bounce): composed indicator (SMA + StdDev), persistent state counter, scale-in/scale-out variant.
+- [SPY-Filtered Entries](/docs/examples/multi-symbol-spy-filter): multi-symbol with data feed, regime gating, Compounding sizing, VIX-extended variant.
+- [Rolling Channel Breakout](/docs/examples/rolling-channel-breakout): per-session H/L tracked in class-body lists and a dict — for-loop aggregation, augmented dict writes, helper-method index writes.
+
+## Concepts
+
+- [Execution model](/docs/concepts/execution-model): the per-bar lifecycle (update OHLCV → feed indicators → check exit rules → run execute → fill queued orders), T+1 fill rationale, multi-signal rules.
+- [Warmup](/docs/concepts/warmup): indicator vs strategy warmup, three-phase model (ADR-0160), walk-forward state-reset table.
+- [Sandbox](/docs/concepts/sandbox): why imports/IO/network/threading are refused at compile time rather than blocked at runtime; substitution table for common needs.
+
+## Error reference
+
+- [Error reference overview](/docs/errors/): the COMPLETE catalog — one line for every one of the 129 diagnostics the transpiler can emit, grouped by family, with a link to a full page for the 73 that have one. A build lint fails if a code is missing from it.
+- [RC2_CLASS_BODY](/docs/errors/rc2-class-body): class body contains a disallowed construct (only Param/Symbol/sizing/literals allowed).
+- [RC2_NO_SYMBOL](/docs/errors/rc2-no-symbol): strategy needs at least one Symbol() declaration.
+- [RC2_NO_TRADE](/docs/errors/rc2-no-trade): multi-symbol strategy needs exactly one Symbol(trade=True).
+- [RC2_NO_SIZING](/docs/errors/rc2-no-sizing): sizing = ... declaration is required.
+- [RC2_NO_EXECUTE](/docs/errors/rc2-no-execute): strategy must define def execute(self).
+- [RC2_IND_IN_BODY](/docs/errors/rc2-ind-in-body): indicator declared inside a conditional or loop — must be at top of execute().
+- [RC2_EXIT_NO_QTY](/docs/errors/rc2-exit-no-qty): sell / buy_to_cover require an explicit positional quantity.
+- [RC2_ENTRY_EXTRA_ARG](/docs/errors/rc2-entry-extra-arg): buy / sell_short take exactly one positional arg (the symbol).
+- [RC2_OVERRIDE_INVALID](/docs/errors/rc2-override-invalid): qty= or percent= kwarg mismatched to the sizing model.
+- [RC2_IMPORT_BLOCKED](/docs/errors/rc2-import-blocked): import statements are not allowed — substitution table provided.
+- [RC2_CROSS_MULTIVALUE](/docs/errors/rc2-cross-multivalue): crossed_above / crossed_below need single-value indicators on both sides.
+- [RC2_UNKNOWN_INDICATOR](/docs/errors/rc2-unknown-indicator): unknown indicator name (typo or out-of-scope custom indicator).
+- [RC2_STATE_SYMBOL_CLASH](/docs/errors/rc2-state-symbol-clash): persistent state variable shadows a Symbol slot.
+- [RC2_STATE_PARAM_CLASH](/docs/errors/rc2-state-param-clash): state name collides with a read-only Param.
+- [RC2_STATE_RESERVED](/docs/errors/rc2-state-reserved): state name shadows capital / initial_capital / bar_count / ready.
+- [RC2_STATE_TYPE_REASSIGN](/docs/errors/rc2-state-type-reassign): a slot was reassigned to a different type; types are fixed at first assignment.
+- [RC2_STATE_EMPTY_LIST](/docs/errors/rc2-state-empty-list): bare `[]` has no element type — use `[0.0]*0`.
+- [RC2_STATE_EMPTY_DICT](/docs/errors/rc2-state-empty-dict): bare `{}` has no value type — use a single-entry literal.
+- [RC2_STATE_MIXED](/docs/errors/rc2-state-mixed): list elements / dict values must share one type.
+- [RC2_STATE_NESTED](/docs/errors/rc2-state-nested): persistent-state collections are one level deep.
+- [RC2_STATE_DICT_KEY](/docs/errors/rc2-state-dict-key): dict keys must be string literals.
+- [RC2_STATE_REBIND_COLLECTION](/docs/errors/rc2-state-rebind-collection): a declared list/dict is mutated by index or key, never re-assigned.
+- [RC2_STATE_AUGASSIGN_UNINIT](/docs/errors/rc2-state-augassign-uninit): `+=` on a slot with no declaration to read from.
+- [RC2_PARAM_UNKNOWN_KWARG](/docs/errors/rc2-param-unknown-kwarg) / [RC2_SYMBOL_UNKNOWN_KWARG](/docs/errors/rc2-symbol-unknown-kwarg): an invented keyword on Param()/Symbol(). These used to be dropped silently.
+- [RC2_EXEC_STMT](/docs/errors/rc2-exec-stmt): unsupported statement in execute() — most often a bare `...` (use `pass`).
+- [RC2_FOR_TARGET](/docs/errors/rc2-for-target) / [RC2_FOR_ITER](/docs/errors/rc2-for-iter) / [RC2_FOR_RANGE](/docs/errors/rc2-for-range): the three for-loop refusals.
+- [RC2_HELPER_STATE_WRITE](/docs/errors/rc2-helper-state-write): a helper rebound a scalar slot; collection index/key writes from helpers are allowed.
+- [RC2_FSTRING_SPEC](/docs/errors/rc2-fstring-spec): unrecognised f-string format spec — a WARNING, the strategy still compiles.
+- [SDK010](/docs/errors/sdk010): sandbox analyzer rejected a reference to a blocked .NET type.
+- [SDK011](/docs/errors/sdk011): sandbox analyzer rejected a reference to a blocked .NET namespace.
+- [SDK012](/docs/errors/sdk012): blocked Python builtin (open, eval, sum, sorted, etc. — `print` is NOT blocked) — allowed-builtins list and replacements.
+
+## Optional
+
+- [Full content (single file)](/llms-full.txt): every page concatenated for LLM context windows that can fit it.
+- [Truth manifest (JSON)](/truth.json): the machine-readable statement of the language — every diagnostic id, the five order verbs and their arg rules, the Param/Symbol kwargs, the builtin surface, the 26 platform indicators with their output names, the emission modes. Generated from the compiler sources; the blocks below are rendered from it.
+
+## Canonical truth blocks
+
+The three blocks below are rendered directly from [/truth.json](/truth.json) and byte-checked on every
+docs build (`scripts/verify-build.mjs`). If you are an LLM writing RaamCode, treat these as
+authoritative over anything else on this page — prose drifts, these cannot.
+
+<!-- truth:indicators -->
+- SMA — outputs: value
+- EMA — outputs: value
+- Momentum — outputs: value
+- ROC — outputs: value
+- PriceOscillator — outputs: value
+- PercentPriceOscillator — outputs: value
+- StochasticClose — outputs: value
+- WilliamsClose — outputs: value
+- DonchianHigh — outputs: value
+- DonchianLow — outputs: value
+- DonchianMid — outputs: value
+- RSI — outputs: value
+- Signals — outputs: value
+- StdDev — outputs: value
+- PriceChannelWidth — outputs: value
+- NormalizedRange — outputs: value
+- Aroon — outputs: up, down, oscillator
+- TrendIntensity — outputs: value
+- MADeviation — outputs: value
+- VolatilityStdDev — outputs: value
+- Volume — outputs: value
+- WMA — outputs: value
+- MACD — outputs: line, signal, histogram
+- BollingerBands — outputs: upper, mid, lower
+- ATR — outputs: value
+- CCI — outputs: value
+<!-- /truth:indicators -->
+
+<!-- truth:verbs -->
+- buy(symbol, ...) — ENTRY long. No positional quantity — auto-sized by the sizing model; an extra positional arg is RC2_ENTRY_EXTRA_ARG. Kwargs: qty= (FixedQuantity only), percent= (FixedCapital/Compounding only), stop=, reason=. Crossing qty=/percent= with the wrong sizing model is RC2_OVERRIDE_INVALID.
+- sell_short(symbol, ...) — ENTRY short. Identical rules to buy.
+- sell(symbol, qty, ...) — EXIT/reduce long. Positional quantity REQUIRED; omitting it is RC2_EXIT_NO_QTY. Kwargs: stop=, reason= only — qty= or percent= is RC2_EXIT_NO_KWARGS.
+- buy_to_cover(symbol, qty, ...) — EXIT/reduce short. Identical rules to sell.
+- order(symbol, qty=N, direction=Buy|Sell, ...) — RAW order (pyramiding/hedging). Both qty= and direction= REQUIRED; omitting either is RC2_ORDER_MISSING. Kwargs: stop=, reason=.
+<!-- /truth:verbs -->
+
+<!-- truth:builtins -->
+- allowed: abs, bool, float, int, len, max, min, print, round
+- allowed (for-loop iterable only): range
+- allowed (ambient namespace, no import): math.*
+- blocked (SDK012): all, any, enumerate, eval, exec, filter, map, open, sorted, sum, type, zip
+<!-- /truth:builtins -->

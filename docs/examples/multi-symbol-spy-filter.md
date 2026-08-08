@@ -7,7 +7,7 @@ class SPYFiltered(Strategy):
     """Only buy when SPY confirms uptrend."""
     sma_period = Param(50, min=20, max=200)
     rsi_period = Param(14, min=5, max=30)
-    trade = Symbol(session="USEquityDaily", trade=True)
+    trade = Symbol(session=USEquityDaily, trade=True)
     spy = Symbol(ticker="SPY")
     sizing = Compounding(percent=Param(95, min=50, max=100))
 
@@ -28,8 +28,8 @@ class SPYFiltered(Strategy):
 
 ### Two Symbols
 
-```raamcode
-trade = Symbol(session="USEquityDaily", trade=True)   # the trading slot
+```python
+trade = Symbol(session=USEquityDaily, trade=True)   # the trading slot
 spy = Symbol(ticker="SPY")                            # data feed (read-only)
 ```
 
@@ -39,7 +39,7 @@ The `trade` slot is session-locked but ticker-open — subscribers pick the actu
 
 ### Indicators on different symbols
 
-```raamcode
+```python
 spy_sma = SMA(self.sma_period, on=self.spy)     # SMA of SPY's close
 rsi = RSI(self.rsi_period, on=self.trade)        # RSI of the trading instrument
 ```
@@ -48,7 +48,7 @@ Each indicator picks its own source. The strategy sees SPY's trend as a regime f
 
 ### Two-condition entry
 
-```raamcode
+```python
 if spy_bullish and rsi.crossed_above(30) and self.trade.is_flat:
 ```
 
@@ -56,7 +56,7 @@ Both must be true: SPY trading above its 50-day SMA **and** the trading instrume
 
 ### Regime-driven exit
 
-```raamcode
+```python
 if not spy_bullish and self.trade.is_long:
     self.sell(self.trade, self.trade.position, reason="SPY lost uptrend")
 ```
@@ -65,7 +65,7 @@ When SPY drops below its trend line, exit immediately — even if the instrument
 
 ### Compounding sizing
 
-```raamcode
+```python
 sizing = Compounding(percent=Param(95, min=50, max=100))
 ```
 
@@ -88,27 +88,32 @@ In walk-forward, `Compounding` chains equity across windows (unlike `FixedCapita
 Add VIX as a third symbol and skip entries when fear is high:
 
 ```raamcode
-trade = Symbol(session="USEquityDaily", trade=True)
-spy = Symbol(ticker="SPY")
-vix = Symbol(ticker="VIX")
-sizing = Compounding()
+class SpyAndVixFiltered(Strategy):
+    """Trade only when SPY is trending and VIX is calm."""
+    trade = Symbol(session=USEquityDaily, trade=True)
+    spy = Symbol(ticker="SPY")
+    vix = Symbol(ticker="VIX")
+    sizing = Compounding()
 
-def execute(self):
-    spy_sma = SMA(50, on=self.spy)
+    def execute(self):
+        spy_sma = SMA(50, on=self.spy)
 
-    spy_bullish = self.spy.close > spy_sma.value
-    low_fear = self.vix.close < 20
+        spy_bullish = self.spy.close > spy_sma.value
+        low_fear = self.vix.close < 20
 
-    if spy_bullish and low_fear and self.trade.is_flat:
-        self.buy(self.trade)
+        if spy_bullish and low_fear and self.trade.is_flat:
+            self.buy(self.trade)
+
+        if not spy_bullish and self.trade.is_long:
+            self.sell(self.trade, self.trade.position, reason="SPY turned")
 ```
 
 ### Sector rotation pattern
 
 Pair a sector ETF as the trading symbol with SPY as the filter — buy the sector when both it and SPY are trending:
 
-```raamcode
-trade = Symbol(session="USEquityDaily", trade=True)   # subscriber binds XLK, XLF, etc.
+```python
+trade = Symbol(session=USEquityDaily, trade=True)   # subscriber binds XLK, XLF, etc.
 spy = Symbol(ticker="SPY")
 ```
 

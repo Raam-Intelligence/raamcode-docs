@@ -4,45 +4,61 @@
 
 ## What it means
 
-Crossover helpers work between two single-value indicators (or between a single-value indicator and a number). The multi-value `DMI` indicator exposes multiple fields (`.plus_di`, `.minus_di`, `.adx`, `.adxr`) and doesn't have a single "the value" to compare.
+Crossover helpers work between two single-value indicators (or between a single-value indicator and a number). Multi-value indicators like `Aroon` and `MACD` expose multiple fields (`.up`, `.down`, `.histogram`, etc.) and don't have a single "the value" to compare.
 
 ## Why it happens
 
-```raamcode
-dmi = DMI(14, on=self.trade)
-if dmi.crossed_above(25):         # ❌ — dmi has multiple outputs
-    ...
+```raamcode-invalid RC2_CROSS_MULTIVALUE
+class Bad(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
+
+    def execute(self):
+        aroon = Aroon(14, on=self.trade)
+        if aroon.crossed_above(50):       # ❌ — aroon has multiple outputs
+            self.buy(self.trade)
 ```
 
 ## How to fix it
 
-Compare specific fields explicitly. Field-level `.crossed_above` is on the roadmap; for now, use direct comparison + persistent state to track the crossover yourself:
+Compare specific fields explicitly. Field-level `.crossed_above` is on the roadmap; for now, use a direct comparison, plus persistent state when you need the crossing itself:
 
 ```raamcode
-def execute(self):
-    dmi = DMI(14, on=self.trade)
+class AroonFields(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
 
-    # Compare fields directly
-    if dmi.plus_di > dmi.minus_di and dmi.adx > 25 and self.trade.is_flat:
-        self.buy(self.trade, reason=f"+DI={dmi.plus_di:.0f}")
+    def execute(self):
+        aroon = Aroon(14, on=self.trade)
+
+        # Compare fields directly
+        if aroon.up > 70 and aroon.down < 30 and self.trade.is_flat:
+            self.buy(self.trade, reason=f"Aroon up={aroon.up:.0f}")
 ```
 
-For a true crossing detection on a multi-value field, track the previous bar's value in persistent state:
+For true crossing detection on a multi-value field, keep the previous bar's value in persistent state:
 
 ```raamcode
-def execute(self):
-    dmi = DMI(14, on=self.trade)
+class MacdCross(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
+    last_line = 0.0
+    last_signal = 0.0
 
-    # Detect +DI crossing above -DI
-    crossed = dmi.plus_di > dmi.minus_di and self.last_plus_di <= self.last_minus_di
-    self.last_plus_di = dmi.plus_di
-    self.last_minus_di = dmi.minus_di
+    def execute(self):
+        m = MACD(12, 26, 9, on=self.trade)
 
-    if crossed and self.trade.is_flat:
-        self.buy(self.trade)
+        # Detect the MACD line crossing above its signal line
+        crossed = m.line > m.signal and self.last_line <= self.last_signal
+        self.last_line = m.line
+        self.last_signal = m.signal
+
+        if crossed and self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
 ## Related
 
-- [`DMI`](../indicators/dmi)
+- [`Aroon`](../indicators/aroon)
+- [`MACD`](../indicators/macd)
 - [Indicators](../language/indicators)

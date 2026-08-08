@@ -6,7 +6,7 @@ Every strategy must declare exactly one `sizing` property at class level. It tel
 
 ### `FixedQuantity(n)` — n contracts/shares
 
-```raamcode
+```python
 sizing = FixedQuantity()                                       # default: 1 contract
 sizing = FixedQuantity(5)                                      # always 5
 sizing = FixedQuantity(contracts=Param(1, min=1, max=100))     # user-tunable
@@ -17,7 +17,7 @@ sizing = FixedQuantity(contracts=Param(1, min=1, max=100))     # user-tunable
 
 ### `FixedCapital(percent)` — percent of **initial** capital
 
-```raamcode
+```python
 sizing = FixedCapital()                                        # 100% of initial capital
 sizing = FixedCapital(
     percent=Param(80, min=10, max=100),
@@ -31,7 +31,7 @@ sizing = FixedCapital(
 
 ### `Compounding(percent)` — percent of **current** equity
 
-```raamcode
+```python
 sizing = Compounding()                                         # 100% of current equity
 sizing = Compounding(
     percent=Param(95, min=10, max=100),
@@ -55,7 +55,7 @@ sizing = Compounding(
 
 Any `Param()` inside a sizing model behaves like any other Param — the optimizer sweeps it.
 
-```raamcode
+```python
 sizing = Compounding(percent=Param(95, min=50, max=100, opt_step=5))
 ```
 
@@ -72,17 +72,33 @@ Entry verbs accept override kwargs that **replace** the class-level setting for 
 | `Compounding` | `RC2_OVERRIDE_INVALID` | Allowed |
 
 ```raamcode
-# FixedQuantity: override contract count
-sizing = FixedQuantity(5)
-self.buy(self.trade, qty=10, stop=price)                # 10 contracts instead of 5
+class QuantityOverride(Strategy):
+    trade = Symbol()
+    sizing = FixedQuantity(5)
 
-# FixedCapital: override allocation percent (replaces 80, not multiplied)
-sizing = FixedCapital(percent=80)
-self.buy(self.trade, percent=50, stop=price)            # 50% of initial_capital
+    def execute(self):
+        if self.trade.is_flat:
+            self.buy(self.trade, qty=10)        # 10 contracts instead of 5
+```
 
-# Compounding: override allocation percent
-sizing = Compounding(percent=95)
-self.sell_short(self.trade, percent=50, stop=price)     # 50% of current equity
+```raamcode
+class CapitalOverride(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital(percent=80)
+
+    def execute(self):
+        if self.trade.is_flat:
+            self.buy(self.trade, percent=50)    # 50% of initial_capital — replaces 80
+```
+
+```raamcode
+class CompoundingOverride(Strategy):
+    trade = Symbol()
+    sizing = Compounding(percent=95)
+
+    def execute(self):
+        if self.trade.is_flat:
+            self.sell_short(self.trade, percent=50)   # 50% of current equity
 ```
 
 `percent=` is always a **replacement**, not multiplicative. The class-level value is ignored for that trade.

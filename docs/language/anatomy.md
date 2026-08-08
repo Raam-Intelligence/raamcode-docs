@@ -1,25 +1,19 @@
 # Strategy Anatomy
 
-Every RaamCode strategy follows the same shape. RaamCode enforces it.
+Every RaamCode strategy follows the same shape. The transpiler enforces it.
 
 ```raamcode
 class StrategyName(Strategy):
     """Description shown in the catalog."""
 
-    # ── Class body: Param(), Symbol(), sizing, persistent state ──
+    # ── Class body: Param(), Symbol(), and sizing ──
     fast_period = Param(7, min=2, max=50)
     slow_period = Param(21, min=10, max=200)
     trade = Symbol()
     sizing = FixedCapital()
 
-    # Persistent state declarations (optional) — initial values seeded at warmup-complete
-    # and re-applied at every walk-forward window boundary.
-    position_size = 100              # scalar persistent state
-    recent_highs = [0.0]*5           # list of decimals — 5-slot rolling buffer
-    counts = {"up": 0, "down": 0}    # dict of string → int
-
     def execute(self):
-        # ── 1. Indicators at the top (RaamCode hoists them) ──
+        # ── 1. Indicators at the top (the transpiler hoists them) ──
         fast = SMA(self.fast_period, on=self.trade)
         slow = SMA(self.slow_period, on=self.trade)
 
@@ -54,32 +48,41 @@ The class body may contain **only**:
 - `Param(...)` assignments
 - `Symbol(...)` assignments
 - A single `sizing = ...` assignment
-- [Persistent state](./persistent-state) literal declarations — scalars (`x = 100`), lists (`xs = [0.0]*5`), or dicts (`m = {"k": 0}`)
+- Plain literal assignments (e.g. `position_size = 100`)
 
-Anything else — function calls (other than `Param/Symbol/Sizing`), control flow, arithmetic, expressions — emits `RC2_CLASS_BODY`.
+Anything else — function calls, control flow, arithmetic, expressions — emits `RC2_CLASS_BODY`.
 
-```raamcode
+```raamcode-invalid RC2_CLASS_BODY
 class Bad(Strategy):
     trade = Symbol()
     sizing = FixedCapital()
     threshold = 30 + 5  # ❌ RC2_CLASS_BODY — no expressions
-    if True:            # ❌ RC2_CLASS_BODY — no control flow
-        x = 1
+
+    def execute(self):
+        if self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
 ```raamcode
 class Good(Strategy):
     trade = Symbol()
     sizing = FixedCapital()
-    threshold = 35              # ✅ scalar persistent state
-    period = Param(14)          # ✅ Param call
-    rolling = [0.0]*5           # ✅ list persistent state
-    counts = {"up": 0}          # ✅ dict persistent state
+    threshold = 35              # ✅ plain literal — persistent state
+    overbought = Param(70)      # ✅ Param call
+
+    def execute(self):
+        rsi = RSI(14, on=self.trade)
+        if rsi.value > self.overbought and self.trade.is_long:
+            self.sell(self.trade, self.trade.position)
 ```
+
+::: warning Reading a class-body literal alongside an indicator does not compile today
+A plain-literal class-body assignment declares persistent state, and reading it back (`self.threshold`) from an `execute()` that **also declares an indicator** currently produces a raw C# error (`CS0103`) rather than a RaamCode diagnostic. Until that is fixed, express a constant you want to read as a `Param()` — which is what you usually want anyway, since a `Param` is tunable and shows up in the optimizer.
+:::
 
 ## Execution order inside `execute()`
 
-RaamCode hoists every indicator declaration to the top of `execute()` so each indicator receives **every** bar — even when your `if` branch is False. The rest of the body runs in declaration order.
+The transpiler hoists every indicator declaration to the top of `execute()` so each indicator receives **every** bar — even when your `if` branch is False. The rest of the body runs in declaration order.
 
 If `execute()` finishes without firing a signal, the strategy holds its current position. There is no implicit "do nothing else" — holding is the default.
 
@@ -99,12 +102,14 @@ When a strategy declares more than one `Symbol()`, exactly one must be marked `t
 
 ```raamcode
 class SPYFiltered(Strategy):
-    trade = Symbol(session="USEquityDaily", trade=True)  # the trading slot
-    spy = Symbol(ticker="SPY")                            # data feed
+    trade = Symbol(session=USEquityDaily, trade=True)  # the trading slot
+    spy = Symbol(ticker="SPY")                         # data feed
     sizing = FixedCapital()
 
     def execute(self):
-        ...
+        spy_sma = SMA(50, on=self.spy)
+        if self.spy.close > spy_sma.value and self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
 [More on `Symbol()` →](./symbols)

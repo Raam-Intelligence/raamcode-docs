@@ -2,7 +2,7 @@
 
 Every declared `Symbol()` exposes the current bar's price data:
 
-```raamcode
+```python
 self.trade.close             # current bar close
 self.trade.open              # current bar open
 self.trade.high              # current bar high
@@ -16,7 +16,7 @@ OHLCV access works on **any** symbol slot — trading symbol or data feed.
 
 ```raamcode
 class SPYFiltered(Strategy):
-    trade = Symbol(session="USEquityDaily", trade=True)
+    trade = Symbol(session=USEquityDaily, trade=True)
     spy = Symbol(ticker="SPY")
     sizing = FixedCapital()
 
@@ -29,7 +29,7 @@ class SPYFiltered(Strategy):
 
 Pass an OHLCV field as the `on=` argument to compute an indicator on something other than close:
 
-```raamcode
+```python
 high_sma = SMA(20, on=self.trade.high)
 low_ema = EMA(10, on=self.trade.low)
 vol_sma = SMA(30, on=self.trade.volume)
@@ -42,7 +42,7 @@ vol_sma = SMA(30, on=self.trade.volume)
 Every symbol slot also exposes the current bar's timestamp, **expressed in that
 symbol's session timezone**:
 
-```raamcode
+```python
 self.trade.timestamp.hour        # 0–23, in the session's timezone
 self.trade.timestamp.minute     # 0–59
 self.trade.timestamp.weekday()  # Monday = 0 … Sunday = 6 (Python's weekday())
@@ -53,12 +53,16 @@ a Tel Aviv session reads Israel time. Daylight-saving transitions are handled pe
 bar — "9:30 New York" means 9:30 in New York in January and July alike.
 
 ```raamcode
-def execute(self):
-    t = self.trade.timestamp.hour * 60 + self.trade.timestamp.minute
-    in_ny_morning = t >= 570 and t < 660       # 09:30–11:00, session-local
+class MorningOnly(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
 
-    if in_ny_morning and self.trade.is_flat:
-        self.buy(self.trade)
+    def execute(self):
+        t = self.trade.timestamp.hour * 60 + self.trade.timestamp.minute
+        in_ny_morning = t >= 570 and t < 660       # 09:30–11:00, session-local
+
+        if in_ny_morning and self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
 ### Reading another region's clock
@@ -66,7 +70,7 @@ def execute(self):
 `astimezone(...)` re-expresses the same instant in another timezone — Python's
 `datetime.astimezone`, taking an IANA timezone name:
 
-```raamcode
+```python
 self.trade.timestamp.astimezone("Asia/Jerusalem").hour
 self.trade.timestamp.astimezone("America/Chicago").weekday()
 ```
@@ -83,7 +87,7 @@ is an access path, not a value: chain it directly to `.hour`, `.minute`, or
 
 For values from earlier bars, you need an indicator. There is no `self.trade.close_at(1)` for direct historical access — wrap with `SMA(1)`, `EMA(1)`, or a custom indicator using `Series`:
 
-```raamcode
+```python
 yesterday = SMA(1, on=self.trade.close).value_at(1)
 ```
 

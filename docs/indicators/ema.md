@@ -27,7 +27,7 @@ The first value is seeded with the simple average of the first `period` closes (
 
 ## Reading the value
 
-```raamcode
+```python
 ema.value
 ema.value_at(1)
 ema > sma

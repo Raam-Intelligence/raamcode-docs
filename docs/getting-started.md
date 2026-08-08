@@ -32,7 +32,7 @@ class MACross(Strategy):
 
 ### Class header
 
-```raamcode
+```python
 class MACross(Strategy):
     """Golden-cross trend follower."""
 ```
@@ -41,18 +41,18 @@ Every strategy is a class that inherits from `Strategy`. The class name is what 
 
 ### Parameters
 
-```raamcode
+```python
 fast = Param(7, min=2, max=50)
 slow = Param(21, min=10, max=200)
 ```
 
-Each `Param()` is a tunable value with a default and a valid range. `min`/`max` are hard bounds — the platform rejects anything outside them before your strategy runs. These same params drive the optimizer: it sweeps `fast` from 2–50 and `slow` from 10–200 to find the configuration with the best fit.
+Each `Param()` is a tunable value with a default and a valid range. `min`/`max` are hard bounds — the platform rejects anything outside them at compile time. These same params drive the optimizer: it sweeps `fast` from 2–50 and `slow` from 10–200 to find the configuration with the best fit.
 
 [More on `Param()` →](./language/params)
 
 ### Symbol slot
 
-```raamcode
+```python
 trade = Symbol()
 ```
 
@@ -62,7 +62,7 @@ A `Symbol()` is a placeholder for "the instrument the subscriber will pick." Whe
 
 ### Sizing model
 
-```raamcode
+```python
 sizing = FixedCapital()
 ```
 
@@ -74,20 +74,20 @@ How each `self.buy()` sizes its position. `FixedCapital()` means "use 100% of st
 
 ### Per-bar logic
 
-```raamcode
+```python
 def execute(self):
     fast = SMA(self.fast, on=self.trade)
     slow = SMA(self.slow, on=self.trade)
     ...
 ```
 
-`execute()` runs once per bar after warmup completes. Inside, you declare your indicators **at the top** — RaamCode hoists them so they receive every bar's data, not just the ones where your `if` branch fires.
+`execute()` runs once per bar after warmup completes. Inside, you declare your indicators **at the top** — the transpiler hoists them so they receive every bar's data, not just the ones where your `if` branch fires.
 
 [More on indicators →](./language/indicators)
 
 ### Exit rule
 
-```raamcode
+```python
 self.stop_loss(2.0)
 ```
 
@@ -97,7 +97,7 @@ A 2% stop loss on every position. Exit rules are **function calls**, not assignm
 
 ### Entry signal
 
-```raamcode
+```python
 if fast.crossed_above(slow) and self.trade.is_flat:
     self.buy(self.trade, reason="Bullish crossover")
 ```
@@ -106,7 +106,7 @@ Two conditions both have to be true: the fast SMA just crossed above the slow on
 
 ### Exit signal
 
-```raamcode
+```python
 if fast.crossed_below(slow) and self.trade.is_long:
     self.sell(self.trade, self.trade.position, reason="Bearish crossover")
 ```
@@ -130,10 +130,17 @@ Once a baseline backtest succeeds, click **Optimize**. The platform sweeps `fast
 
 ## What to read next
 
-<NextUp
-  :links="[
-    { href: '/docs/language/anatomy', title: 'Strategy anatomy', sub: 'The exact shape every class must follow.' },
-    { href: '/docs/examples/', title: 'Examples gallery', sub: 'RSI, Bollinger, multi-symbol, more.' },
-    { href: '/docs/concepts/execution-model', title: 'Execution model', sub: 'How bars flow through your strategy.' }
-  ]"
-/>
+<nav class="rc-nextup">
+  <a href="./language/anatomy">
+    <div class="rc-nextup__title">Strategy anatomy <span class="arrow">→</span></div>
+    <div class="rc-nextup__sub">The exact shape every class must follow.</div>
+  </a>
+  <a href="./examples/">
+    <div class="rc-nextup__title">Examples gallery <span class="arrow">→</span></div>
+    <div class="rc-nextup__sub">RSI, Bollinger, multi-symbol, more.</div>
+  </a>
+  <a href="./concepts/execution-model">
+    <div class="rc-nextup__title">Execution model <span class="arrow">→</span></div>
+    <div class="rc-nextup__sub">How bars flow through your strategy.</div>
+  </a>
+</nav>

@@ -20,12 +20,12 @@ class Strategy(Strategy):
             self.buy(self.trade)
 ```
 
-For more constrained slots:
+For more constrained slots — each of these is one class-body line:
 
-```raamcode
+```python
 trade = Symbol(broker="tradestation")
-trade = Symbol(session="USEquityDaily")
-trade = Symbol("SPY", broker="tradestation", session="USEquityDaily")
+trade = Symbol(session=USEquityDaily)
+trade = Symbol("SPY", broker="tradestation", session=USEquityDaily)
 ```
 
 ## Related

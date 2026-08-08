@@ -4,7 +4,7 @@
 
 ## What it means
 
-You called something at the top of `execute()` that RaamCode can't resolve to a built-in indicator or a custom indicator in scope.
+You called something at the top of `execute()` that the transpiler can't resolve to a built-in indicator or a custom indicator in scope.
 
 ## Common causes
 
@@ -29,16 +29,24 @@ For a custom indicator, make sure the class is defined in the same file:
 ```raamcode
 class TR(Indicator):
     """True Range."""
-    prev_close = Series(2)
+    period = Param(2, min=1, max=100)
+    prev_close = Series(period)
+
     def compute(self, high, low, close):
-        ...
+        self.prev_close.add(close)
+        return high - low
 
 class MyStrategy(Strategy):
     trade = Symbol()
     sizing = FixedCapital()
+
     def execute(self):
-        tr = TR(on=self.trade)        # ✅ TR is defined above
+        tr = TR(2, on=self.trade)     # ✅ TR is defined above
+        if tr.value > 0 and self.trade.is_flat:
+            self.buy(self.trade)
 ```
+
+Note the `Series(period)`: a `Series` capacity must reference a declared `Param`, never a bare number — `Series(2)` is [`RC2_IND_SERIES`](./rc2-ind-series).
 
 ## Available built-ins
 
@@ -46,10 +54,18 @@ class MyStrategy(Strategy):
 |---|---|
 | [`SMA`](../indicators/sma) | Simple moving average |
 | [`EMA`](../indicators/ema) | Exponential moving average |
+| [`WMA`](../indicators/wma) | Weighted moving average |
 | [`RSI`](../indicators/rsi) | Relative strength index |
+| [`MACD`](../indicators/macd) | Moving average convergence divergence |
+| [`BollingerBands`](../indicators/bollinger-bands) | SMA ± stddev envelope |
+| [`ATR`](../indicators/atr) | Average true range |
+| [`CCI`](../indicators/cci) | Commodity channel index |
+| [`ROC`](../indicators/roc) | Rate of change |
 | [`Momentum`](../indicators/momentum) | Price momentum |
 | [`StdDev`](../indicators/stddev) | Standard deviation |
-| [`DMI`](../indicators/dmi) | Directional movement index |
+| [`Aroon`](../indicators/aroon) | Aroon oscillator |
+
+Those twelve are the most-used ones. The platform seeds **26**, and every one of them is callable from a strategy by the identifier above its chart label — `PriceOscillator`, `DonchianHigh`, `VolatilityStdDev`, and the rest. The full list, with a page each, is the [Indicator Catalog](../indicators/); the diagnostic itself also prints every name the catalog resolved for you.
 
 ## Related
 

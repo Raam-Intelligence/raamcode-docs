@@ -27,7 +27,7 @@ That's it — current price minus price `N` bars ago. The result is in the same 
 
 ## Reading the value
 
-```raamcode
+```python
 mom.value             # signed change
 mom > 0               # uptrend
 mom < 0               # downtrend

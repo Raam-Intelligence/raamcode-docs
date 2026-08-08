@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { withBase } from 'vitepress'
-
 defineProps<{
   title?: string
   accent?: string
@@ -19,7 +17,7 @@ defineProps<{
       <div>
         <span class="rc-hero__eyebrow">
           <span class="dot" />
-          RaamCode v1 · stable
+          v2 transpiler · stable
         </span>
         <h1 class="rc-hero__title">
           {{ title || 'Write trading rules' }}
@@ -28,15 +26,15 @@ defineProps<{
         <p class="rc-hero__lead">
           {{
             lead ||
-            'RaamCode is the Python-syntax DSL that powers Raamtrade strategies. Familiar syntax, deterministic execution, fully sandboxed. No imports, no I/O — just trading math.'
+            'RaamCode is the Python-syntax DSL that powers Raamtrade strategies. Familiar syntax, deterministic execution, sandboxed by the transpiler. No imports, no I/O — just trading math.'
           }}
         </p>
         <div class="rc-hero__cta">
-          <a class="rc-cta rc-cta--primary" :href="withBase(primaryLink || '/docs/getting-started')">
+          <a class="rc-cta rc-cta--primary" :href="primaryLink || '/docs/getting-started'">
             {{ primaryText || 'Quickstart' }}
             <span aria-hidden="true">→</span>
           </a>
-          <a class="rc-cta rc-cta--secondary" :href="withBase(secondaryLink || '/docs/language/overview')">
+          <a class="rc-cta rc-cta--secondary" :href="secondaryLink || '/docs/language/overview'">
             {{ secondaryText || 'Language reference' }}
           </a>
         </div>

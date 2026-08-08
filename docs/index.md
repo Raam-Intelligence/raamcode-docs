@@ -1,6 +1,6 @@
 # Why RaamCode
 
-RaamCode is the language you write trading strategies in on Raamtrade. It looks like Python because it _is_ Python — a strict, statically-checked subset that runs in a fully sandboxed, deterministic environment.
+RaamCode is the language you write trading strategies in on Raamtrade. It looks like Python because it _is_ Python — a strict, statically-checked subset that the platform transpiles to sandboxed C# at compile time.
 
 This page explains the shape of the language in three minutes. If you'd rather start typing, jump to the [Quickstart](./getting-started).
 
@@ -39,12 +39,12 @@ That is a complete, deployable strategy. Twelve lines.
 | **`Param()`** | Class body | A tunable value that participates in optimization. |
 | **`Symbol()`** | Class body | A market instrument slot. Subscribers bind tickers at deploy time. |
 | **Sizing** | Class body | How entry verbs size each trade — `FixedQuantity`, `FixedCapital`, or `Compounding`. |
-| **Indicators** | Top of `execute()` | `SMA`, `EMA`, `RSI`, `DMI`, and custom indicators. |
+| **Indicators** | Top of `execute()` | `SMA`, `EMA`, `RSI`, `MACD`, `Aroon`, and custom indicators. |
 | **Order verbs** | Anywhere in `execute()` | `buy`, `sell_short`, `sell`, `buy_to_cover`, `order`. |
 
 ## What RaamCode is not
 
-It is not full Python. RaamCode refuses:
+It is not full Python. The transpiler refuses:
 
 - `import` anything
 - Network or file I/O, `eval()`, `exec()`, `open()` (`print()` is allowed)
@@ -57,10 +57,17 @@ If you can express your idea in arithmetic, comparisons, indicators, and order v
 
 ## Where to go next
 
-<NextUp
-  :links="[
-    { href: '/docs/getting-started', title: 'Quickstart', sub: 'A complete strategy, line by line.' },
-    { href: '/docs/language/anatomy', title: 'Strategy anatomy', sub: 'The exact shape every class must follow.' },
-    { href: '/docs/concepts/execution-model', title: 'Execution model', sub: 'Bars, signals, fills, and what runs when.' }
-  ]"
-/>
+<nav class="rc-nextup">
+  <a href="./getting-started">
+    <div class="rc-nextup__title">Quickstart <span class="arrow">→</span></div>
+    <div class="rc-nextup__sub">A complete strategy, line by line.</div>
+  </a>
+  <a href="./language/anatomy">
+    <div class="rc-nextup__title">Strategy anatomy <span class="arrow">→</span></div>
+    <div class="rc-nextup__sub">The exact shape every class must follow.</div>
+  </a>
+  <a href="./concepts/execution-model">
+    <div class="rc-nextup__title">Execution model <span class="arrow">→</span></div>
+    <div class="rc-nextup__sub">Bars, signals, fills, and what runs when.</div>
+  </a>
+</nav>

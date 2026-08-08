@@ -10,15 +10,18 @@ The class body of a `Strategy` runs **once at class-definition time**, not on ev
 
 You put logic, expressions, or calls in the class body that aren't `Param()`, `Symbol()`, or a sizing model.
 
-```raamcode
+```raamcode-invalid RC2_CLASS_BODY
 class Bad(Strategy):
     trade = Symbol()
     sizing = FixedCapital()
-    threshold = 30 + 5         # ❌ — arithmetic in class body
-    if True:                   # ❌ — control flow in class body
-        x = 1
-    log("starting")            # ❌ — function call
+    threshold = 30 + 5         # ❌ — arithmetic in the class body
+
+    def execute(self):
+        if self.trade.is_flat:
+            self.buy(self.trade)
 ```
+
+Control flow (`if True:`) and calls (`log("starting")`) in the class body are refused the same way.
 
 ## How to fix it
 
@@ -28,13 +31,13 @@ Move computed values into `execute()`. Use plain literals or `Param()` for the s
 class Good(Strategy):
     trade = Symbol()
     sizing = FixedCapital()
-    threshold = 35             # ✅ plain literal
+    threshold = 35                          # ✅ plain literal
     overbought = Param(70, min=60, max=85)  # ✅ Param
 
     def execute(self):
         rsi = RSI(14, on=self.trade)
-        if rsi.value > self.overbought:
-            ...
+        if rsi.value > self.overbought and self.trade.is_long:
+            self.sell(self.trade, self.trade.position, reason="Overbought")
 ```
 
 ## Related

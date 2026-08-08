@@ -55,9 +55,7 @@
 
 /* ── Layout polish ────────────────────────────────────────── */
 
-/* Blur only the bar itself — NOT .VPNav. A backdrop-filter on .VPNav
-   creates a containing block for fixed descendants, which traps the
-   mobile .VPNavScreen and collapses it to height:0 (menu won't open). */
+.VPNav,
 .VPNavBar {
   backdrop-filter: saturate(180%) blur(12px);
   -webkit-backdrop-filter: saturate(180%) blur(12px);
@@ -341,20 +339,6 @@
 
 .rc-cta--secondary:hover {
   background: var(--vp-c-bg-soft);
-  color: var(--vp-c-text-1);
-}
-
-/* The hero CTAs render inside .vp-doc, whose default `a` link color
-   (--vp-c-brand-1, orange) out-specifies the .rc-cta--* rules above and
-   turns the buttons orange-on-orange. Restore the intended text colors
-   with a selector that beats `.vp-doc a` (0-2-0). */
-.vp-doc a.rc-cta--primary,
-.vp-doc a.rc-cta--primary:hover {
-  color: #1a1a1a;
-}
-
-.vp-doc a.rc-cta--secondary,
-.vp-doc a.rc-cta--secondary:hover {
   color: var(--vp-c-text-1);
 }
 

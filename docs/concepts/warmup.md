@@ -7,7 +7,11 @@ Warmup is the period at the start of every run during which indicators are calcu
 | Flavor | Purpose | User-controlled? |
 |---|---|---|
 | **Indicator warmup** | Each indicator needs `N` bars before its math produces a valid value. | Implicit — derived from `period`. |
-| **Strategy warmup** | Some strategies need a lead-in period where signals fire but trades don't count. | Opt-in via `strategyWarmupBars`. |
+| **Strategy warmup** (ADR-0160) | A settling lead-in where the strategy runs but its trades are recorded as warmup, never sent. | The deploy form's "Strategy warmup" field (default 50). |
+
+> **Where it applies today:** the strategy-warmup phase runs on **cloud runner deploys** — warmup
+> trades are recorded and flagged, never sent. Backtest and optimization requests still use the
+> indicator floor only; their three-phase integration is a later ADR-0160 wave.
 
 ## Indicator warmup
 
@@ -15,7 +19,7 @@ Every indicator declares the minimum bars it needs. The platform fetches that mu
 
 - `SMA(20)` → 20 bars.
 - `RSI(14)` → 15 bars.
-- `DMI(14)` → 28 bars.
+- `MACD(12, 26, 9)` → 26 bars.
 
 When a strategy uses multiple indicators, the warmup is the maximum across all of them. The platform auto-resolves this — you don't compute it yourself.
 
@@ -28,30 +32,22 @@ Some strategies benefit from a lead-in period beyond the indicator warmup — fo
 - Strategies with persistent state that needs to converge (counters, running statistics).
 - Strategies tuned in optimization where the first few trades on a fresh state are atypical.
 
-The three-phase model lets you declare this explicitly:
+The three-phase model (ADR-0160) lets you declare this explicitly:
 
-| Phase | `execute()` | Trades | Metrics | Duration |
-|---|---|---|---|---|
-| Phase 1 — Indicator warmup | Dormant | None | None | `indicatorWarmupBars` (auto) |
-| Phase 2 — Strategy warmup | Runs | Flagged non-live (paper-only) | Excluded | `strategyWarmupBars` (user) |
-| Phase 3 — Live measurement | Runs | Real | Counted | Run length |
+| Phase | OnBar | Trades | Duration |
+|---|---|---|---|
+| Phase 1 — Indicator warmup | Dormant | None | `indicatorWarmupBars` (auto) |
+| Phase 2 — Strategy warmup | Runs | Recorded, flagged as warmup — never sent | `strategyWarmupBars` (user) |
+| Phase 3 — Live | Runs | Real | Run length |
 
-During Phase 2, `execute()` fires normally and signals are processed, but the resulting trades are flagged non-live and excluded from fitness metrics. The strategy "warms up" by running.
+During Phase 2, `execute()` fires normally and signals are processed, but the resulting trades are
+flagged as warmup and never reach a broker. The strategy "warms up" by running.
 
-To skip side effects during Phase 2 (e.g. don't increment a counter), read `self.is_in_strategy_warmup`:
-
-```raamcode
-def execute(self):
-    rsi = RSI(14, on=self.trade)
-
-    if self.is_in_strategy_warmup:
-        # don't touch persistent state during warmup
-        return
-
-    if rsi.crossed_above(30) and self.trade.is_flat:
-        self.trade_count = self.trade_count + 1
-        self.buy(self.trade)
-```
+**The phases are invisible to your code.** There is deliberately no warmup flag on `self` — warmup
+is a runner-lifecycle concept the platform owns, and your strategy runs the same logic in every
+phase. (A strategy that behaved differently during warmup would produce live behavior no backtest
+could reproduce — exactly the divergence RaamCode's determinism guarantee exists to prevent.) The
+engine handles all attribution: which fills are warmup-flagged, and what the Strategy Board shows.
 
 ## Walk-forward and warmup
 

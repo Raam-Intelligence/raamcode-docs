@@ -4,7 +4,7 @@
 
 ## What it means
 
-RaamCode strategies cannot import any module — neither the Python standard library nor third-party packages. RaamCode refuses every `import` and `from ... import` statement.
+RaamCode strategies cannot import any module — neither the Python standard library nor third-party packages. The transpiler refuses every `import` and `from ... import` statement.
 
 ## Why
 
@@ -20,25 +20,33 @@ Every common motivation for an `import` has a RaamCode replacement:
 
 | You wrote | Use this instead |
 |---|---|
-| `import numpy as np` for `np.mean`, `np.std` | Built-in `sum(series) / len(series)` and `series.stddev()` inside a custom indicator. |
-| `import math` for `math.sqrt`, `math.log` | Most needs are covered by `abs`, `min`, `max`, `**`. For sqrt: `x ** 0.5`. |
-| `import datetime` to read the date | `self.bar_count` for bar index; sessions handle wall-clock. |
+| `import numpy as np` for `np.mean`, `np.std` | `sum(series) / len(series)` inside a custom indicator, or the built-in [`StdDev`](../indicators/stddev). |
+| `import math` for `math.sqrt`, `math.log` | **Nothing** — `math.*` is ambient. Write `math.sqrt(x)` with no import at all. |
+| `import datetime` to read the date | `self.trade.timestamp.hour` / `.minute` / `.weekday()`, and `self.bar_count` for the bar index. |
 | `from typing import List` | RaamCode is untyped at the source level. Drop the import. |
-| `import random` | Strategies must be deterministic. There's no random API by design. |
+| `import random` | Strategies must be deterministic. There is no random API, by design. |
 
-For numerical work inside an indicator, use `Series` + custom `Indicator` subclass — see [Custom Indicators](../language/custom-indicators).
+`import math` gets its own message, because it is the one import people write for a library that is already there:
+
+> `import math` is not needed — the math.\* standard library is always available. Remove this line.
+
+For numerical work inside an indicator, use `Series` plus a custom `Indicator` subclass — see [Custom Indicators](../language/custom-indicators).
 
 ## Common patterns
 
-```raamcode
-# ❌
-import numpy as np
-from math import sqrt
+```raamcode-invalid RC2_IMPORT_BLOCKED
+import math
 
 class Bad(Strategy):
-    ...
+    trade = Symbol()
+    sizing = FixedCapital()
 
-# ✅
+    def execute(self):
+        if self.trade.is_flat:
+            self.buy(self.trade)
+```
+
+```raamcode
 class Good(Strategy):
     trade = Symbol()
     sizing = FixedCapital()
@@ -46,9 +54,14 @@ class Good(Strategy):
     def execute(self):
         sma = SMA(20, on=self.trade)
         sd = StdDev(20, on=self.trade)
-        # Bollinger bands without numpy
+
+        # Bollinger bands without numpy — and math.* with no import
         upper = sma.value + 2 * sd.value
         lower = sma.value - 2 * sd.value
+        span = math.sqrt(upper - lower)
+
+        if self.trade.close < lower and span > 0 and self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
 ## Related

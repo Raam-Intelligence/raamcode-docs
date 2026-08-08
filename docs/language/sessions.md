@@ -1,6 +1,6 @@
 # Sessions
 
-A `Session` declares **when the market is open and how bars are sliced**. Strategies reference sessions by name via `Symbol(session="...")`; the platform uses the session to fetch broker data and align bar timestamps across venues.
+A `Session` declares **when the market is open and how bars are sliced**. Strategies reference sessions by class name via `Symbol(session=...)`; the platform uses the session to fetch broker data and align bar timestamps across venues.
 
 ```raamcode
 class USEquityHourly(Session):
@@ -37,17 +37,25 @@ class USEquityHourly(Session):
 
 The `broker` dict is a pass-through to the broker's data API. Different brokers want different fields — consult the broker's documentation.
 
-## The `every(...)` helper
+## Bar tuples are explicit
 
-For regular intraday intervals, `every(minutes, start, end)` generates the `bars` list for you:
+There is no interval shorthand — every bar window is written out as an explicit `(start, end)` tuple. A 30-minute session lists all 13 bars:
 
 ```raamcode
-bars = every(5, "09:30", "16:00")     # 78 five-minute bars 09:30 → 16:00
-bars = every(15, "09:30", "16:00")    # 26 fifteen-minute bars
-bars = every(60, "09:30", "16:00")    # 7 hourly bars (last bar is 30 minutes)
+class USEquity30Min(Session):
+    """30-minute bars, US equity. 13 bars/day."""
+    timezone = "America/New_York"
+    days = ["mon", "tue", "wed", "thu", "fri"]
+    bars = [
+        ("09:30", "10:00"), ("10:00", "10:30"), ("10:30", "11:00"), ("11:00", "11:30"),
+        ("11:30", "12:00"), ("12:00", "12:30"), ("12:30", "13:00"), ("13:00", "13:30"),
+        ("13:30", "14:00"), ("14:00", "14:30"), ("14:30", "15:00"), ("15:00", "15:30"),
+        ("15:30", "16:00"),
+    ]
+    broker = {"tradestation": {"sessionTemplate": "Default", "unit": "Minute", "interval": "30"}}
 ```
 
-The helper places the start of each bar on the requested interval and truncates the last bar at `end`.
+Explicit tuples keep a session a pure, reviewable declaration — the list you read is exactly the bar schedule the platform trades on, with nothing generated behind your back.
 
 ## Daily and longer
 
@@ -64,6 +72,14 @@ class USEquityDaily(Session):
 
 Weekly and monthly bars are broker pass-through — the session declares the trading calendar and the `broker` dict tells the broker to return aggregated bars.
 
+The platform catalog also ships `Daily1615` — daily bars over a Mon–Fri **09:30–16:15 ET** window, covering the cash-index/VIX settlement window (e.g. `$SPX.X`, `$VIX.X`, which keep printing until 16:15):
+
+```python
+trade = Symbol(session=Daily1615)
+```
+
+Use `USEquityDaily` for ordinary stocks and ETFs; use `Daily1615` when the instrument settles at 16:15.
+
 ## Why declare sessions at all?
 
 Two reasons.
@@ -75,10 +91,10 @@ The session is the universal bar-timing contract. Strategies stay broker-agnosti
 
 ## Where sessions live
 
-Sessions are declared once in your organization's catalog and referenced by name. You don't redeclare them in every strategy — `trade = Symbol(session="USEquityDaily")` is a lookup, not a declaration.
+Sessions are declared once in your organization's catalog and referenced by class name. You don't redeclare them in every strategy — `trade = Symbol(session=USEquityDaily)` is a lookup, not a declaration.
 
 ## Common diagnostics
 
 | Code | What it means |
 |---|---|
-| `RC2_UNKNOWN_SESSION` | Session name in `Symbol(session=...)` doesn't resolve to a declared session. |
+| `RC2_UNKNOWN_SESSION` | Session class in `Symbol(session=...)` doesn't resolve to a declared session. |

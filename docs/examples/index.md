@@ -8,8 +8,8 @@ Six complete, runnable RaamCode strategies. Each one is annotated end to end —
 | [MA Cross](./ma-cross) | Trend-following | Two indicators, crossover signals, stop loss + take profit. |
 | [RSI Mean Reversion](./rsi-mean-reversion) | Mean reversion | Single oscillator, threshold crossings, f-string reasons. |
 | [Bollinger Bounce](./bollinger-bounce) | Mean reversion + state | Composed indicator, persistent state, partial-exit alternatives. |
-| [Rolling Channel Breakout](./rolling-channel-breakout) | Time-of-day + state | Class-body **list** + **dict** persistent state, for-loops, helper-method index writes, augmented assignment. |
 | [SPY-Filtered Entries](./multi-symbol-spy-filter) | Multi-symbol filter | Data feed, regime gating, `Compounding` sizing. |
+| [Rolling Channel Breakout](./rolling-channel-breakout) | Session breakout | Persistent-state lists and dicts, for-loops, helper-method index writes. |
 
 ## How to use them
 

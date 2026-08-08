@@ -27,7 +27,7 @@ Or simply: the average of the last `N` closes.
 
 ## Reading the value
 
-```raamcode
+```python
 sma.value             # current value
 sma.value_at(1)       # value from the previous bar
 sma > 100             # comparison with a number
@@ -61,7 +61,7 @@ class MACross(Strategy):
 
 ## Variants
 
-```raamcode
+```python
 high_sma = SMA(20, on=self.trade.high)        # SMA of highs
 vol_sma = SMA(30, on=self.trade.volume)       # SMA of volume
 sma_of_rsi = SMA(5, on=RSI(14, on=self.trade))  # chained — smoothed RSI

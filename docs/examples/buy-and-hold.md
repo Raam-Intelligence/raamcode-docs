@@ -36,7 +36,7 @@ That's the floor. Anything less doesn't compile.
 
 If you want the position to keep all available cash invested (e.g., after a stop or other exit fires), drop the `is_flat` guard:
 
-```raamcode
+```python
 def execute(self):
     self.buy(self.trade, reason="Stay invested")  # silently no-op if already long
 ```

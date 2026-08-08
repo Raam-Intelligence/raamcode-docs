@@ -1,18 +1,18 @@
 # RC2_STATE_AUGASSIGN_UNINIT
 
-> Augmented assignment requires the state to be declared first.
+> Cannot use augmented assignment on undeclared `self.<name>`. Declare it in the class body, or assign a value before the augmented op.
 
 ## What it means
 
-You used an augmented operator (`+=`, `-=`, `*=`, etc.) on a `self.X` slot that doesn't exist yet. Augmented operators read the current value, apply the operation, and write the result back — without an initial declaration, there's no current value to read.
+You used an augmented operator (`+=`, `-=`, `*=`, …) on a `self.X` slot that doesn't exist yet. Augmented operators read the current value, apply the operation, and write the result back — without a declaration there is no current value to read.
 
 ## Why it happens
 
-```raamcode
+```raamcode-invalid RC2_STATE_AUGASSIGN_UNINIT
 class Bad(Strategy):
     trade = Symbol()
     sizing = FixedCapital()
-    # (no `count` declared in class body)
+    # (no `count` declared in the class body)
 
     def execute(self):
         self.count += 1     # ❌ — count has no declaration to start from
@@ -20,31 +20,36 @@ class Bad(Strategy):
 
 ## How to fix it
 
-Declare the state first. For scalars, either class body or a first plain-assignment will do:
+Declare the state first. For scalars, either a class-body declaration or a first plain assignment will do.
+
+**Form A — class body:**
 
 ```raamcode
-# Form A — class body
 class GoodA(Strategy):
     trade = Symbol()
     sizing = FixedCapital()
     count = 0
 
     def execute(self):
-        self.count += 1     # ✅ — initial value 0 from class body
+        self.count += 1     # ✅ — initial value 0 from the class body
+        if self.count > 5 and self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
+**Form B — first plain assignment in `execute()`, augmented afterwards:**
+
 ```raamcode
-# Form B — first plain assignment in execute(), then augmented
 class GoodB(Strategy):
     trade = Symbol()
     sizing = FixedCapital()
 
     def execute(self):
-        self.count = self.count + 1     # first assignment seeds the slot
-        # (subsequent self.count += 1 works once the slot exists)
+        self.count = self.count + 1     # the first assignment seeds the slot
+        if self.count > 5 and self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
-For collections, the class-body declaration is required:
+**Collections need the class-body declaration** — there is no execute()-side discovery for them, because a bare first write carries no element type:
 
 ```raamcode
 class GoodC(Strategy):
@@ -56,14 +61,17 @@ class GoodC(Strategy):
     def execute(self):
         self.vals[0] += self.trade.close      # ✅
         self.counts["up"] += 1                # ✅
+        if self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
 ## Why not auto-init for augmented assignment?
 
-The semantics of `self.x += 1` are "read x, add 1, write back." If `x` doesn't exist yet, the natural "read" returns the type-default — but the type isn't known. We could default to `0` (int) but that's a footgun: if the user later writes `self.x = 1.5`, the `+=` site would have run with an int default and silently rounded. Requiring an explicit declaration avoids the ambiguity.
+`self.x += 1` means "read x, add 1, write back". If `x` doesn't exist, the natural read returns the type default — but the type isn't known yet. Defaulting to `0` (int) would be a footgun: a later `self.x = 1.5` would mean the `+=` site had been running on an int and silently truncating. Requiring the declaration removes the ambiguity instead of guessing at it.
 
 ## Related
 
 - [Persistent State](../language/persistent-state)
-- [`RC2_STATE_DECL_REQUIRED`](./rc2-state-decl-required) — same idea for plain subscript writes.
-- [For Loops](../language/for-loops) — augmented assignment combines naturally with for-loops.
+- [For Loops](../language/for-loops) — augmented assignment pairs naturally with loop-driven buffers.
+- [`RC2_ASSIGN_LHS`](./rc2-assign-lhs) — the same idea for a plain subscript write into a collection that was never declared.
+- [`RC2_STATE_REBIND_COLLECTION`](./rc2-state-rebind-collection) — a declared collection may be mutated, not re-assigned.

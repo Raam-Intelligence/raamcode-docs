@@ -1,6 +1,6 @@
 # StdDev — Rolling Standard Deviation
 
-Sample standard deviation of the input over the last `N` bars. The volatility primitive.
+Standard deviation of the input over the last `N` bars. The volatility primitive.
 
 ## Signature
 
@@ -16,10 +16,10 @@ StdDev(period, on=<source>)
 ## Formula
 
 $$
-\bar{x} = \frac{1}{N} \sum_{i=0}^{N-1} \text{close}_{t-i}, \qquad \text{StdDev} = \sqrt{\frac{1}{N-1} \sum_{i=0}^{N-1} (\text{close}_{t-i} - \bar{x})^2}
+\bar{x} = \frac{1}{N} \sum_{i=0}^{N-1} \text{close}_{t-i}, \qquad \text{StdDev} = \sqrt{\frac{1}{N} \sum_{i=0}^{N-1} (\text{close}_{t-i} - \bar{x})^2}
 $$
 
-Sample standard deviation (divide-by-N−1), not population. Returns `0` when fewer than 2 bars are observed.
+Population standard deviation (divide-by-N), not sample. Returns `0` until the `period`-bar window is full.
 
 ## Warmup
 
@@ -27,7 +27,7 @@ Sample standard deviation (divide-by-N−1), not population. Returns `0` when fe
 
 ## Reading the value
 
-```raamcode
+```python
 sd.value
 sd > some_threshold
 ```
@@ -61,5 +61,5 @@ class BollingerBounce(Strategy):
 ## Notes
 
 - StdDev is unbounded — values scale with the source. To compare across instruments, normalize by price (`sd.value / self.trade.close`).
-- The Bollinger Bands pattern above is canonical — compose `SMA + StdDev` rather than waiting for a `BollingerBands` indicator.
+- Want the classic bands directly? Use the built-in [`BollingerBands`](./bollinger-bands) — the `SMA + StdDev` composition above is the same math, useful when you need custom band logic.
 - For volatility regimes ("am I in a calm or noisy market?"), compare current StdDev to historical: e.g. is `sd.value > sd.value_at(20)`?

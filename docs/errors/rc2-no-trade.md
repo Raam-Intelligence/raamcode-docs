@@ -4,7 +4,7 @@
 
 ## What it means
 
-When a strategy declares two or more `Symbol()` slots, RaamCode can't infer which one orders should target. You must mark exactly one with `trade=True`.
+When a strategy declares two or more `Symbol()` slots, the transpiler can't infer which one orders should target. You must mark exactly one with `trade=True`.
 
 The other slots become **data feeds** — read-only OHLCV streams. You can read `self.spy.close`, but `self.spy.is_flat` and `self.buy(self.spy)` are errors.
 
@@ -14,7 +14,7 @@ Mark the slot you trade against:
 
 ```raamcode
 class SPYFiltered(Strategy):
-    trade = Symbol(session="USEquityDaily", trade=True)   # ✅ explicit trading slot
+    trade = Symbol(session=USEquityDaily, trade=True)   # ✅ explicit trading slot
     spy = Symbol(ticker="SPY")                            # data feed
     sizing = FixedCapital()
 
@@ -32,6 +32,10 @@ In **single-symbol** strategies the marker is optional — the lone Symbol is im
 class Simple(Strategy):
     trade = Symbol()       # ✅ no trade=True needed
     sizing = FixedCapital()
+
+    def execute(self):
+        if self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
 ## Related

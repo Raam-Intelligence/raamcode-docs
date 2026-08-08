@@ -29,9 +29,9 @@ class BollingerBounce(Strategy):
 
 ### Composed indicator
 
-There is no `BollingerBands` built-in. You don't need one — `SMA` for the midline and `StdDev` for the width compose cleanly:
+There is a [`BollingerBands`](../indicators/bollinger-bands) built-in (`.upper` / `.mid` / `.lower`), but this example composes the bands from primitives — `SMA` for the midline and `StdDev` for the width — to show the pattern:
 
-```raamcode
+```python
 sma = SMA(self.period, on=self.trade)
 sd = StdDev(self.period, on=self.trade)
 
@@ -43,7 +43,7 @@ This pattern generalizes — any derived band (Keltner, Donchian, etc.) builds f
 
 ### Persistent state
 
-```raamcode
+```python
 self.trade_count = self.trade_count + 1
 ```
 
@@ -51,7 +51,7 @@ First reference auto-initializes to `0`. Each entry increments. The counter pers
 
 ### F-string with state
 
-```raamcode
+```python
 reason=f"Touch lower band (trade #{self.trade_count})"
 ```
 
@@ -70,7 +70,7 @@ Every fill's reason includes its trade number. Pulling up the trade log later, y
 
 Instead of waiting for the upper band, exit when price reverts to the mean:
 
-```raamcode
+```python
 if self.trade.is_long and self.trade.close >= sma.value:
     self.sell(self.trade, self.trade.position, reason="Reverted to mean")
 ```
@@ -82,31 +82,37 @@ Smaller wins, but more of them — and tighter risk.
 Add a second entry at a deeper drop and a partial exit at the midline:
 
 ```raamcode
-def execute(self):
-    sma = SMA(self.period, on=self.trade)
-    sd = StdDev(self.period, on=self.trade)
+class ScaledBollingerBounce(Strategy):
+    """Scale into a deeper drop, scale out through the mean."""
+    period = Param(20, min=5, max=100)
+    trade = Symbol()
+    sizing = FixedCapital()
 
-    lower_1 = sma.value - 2 * sd.value
-    lower_2 = sma.value - 3 * sd.value
+    def execute(self):
+        sma = SMA(self.period, on=self.trade)
+        sd = StdDev(self.period, on=self.trade)
 
-    if self.trade.close < lower_1 and self.trade.is_flat:
-        self.buy(self.trade, percent=50, reason="First touch")
+        lower_1 = sma.value - 2 * sd.value
+        lower_2 = sma.value - 3 * sd.value
 
-    if self.trade.close < lower_2 and self.trade.is_long:
-        self.order(self.trade, qty=self.trade.position, direction=Buy, reason="Double down")
+        if self.trade.close < lower_1 and self.trade.is_flat:
+            self.buy(self.trade, percent=50, reason="First touch")
 
-    if self.trade.is_long and self.trade.close > sma.value:
-        self.sell(self.trade, self.trade.position / 2, reason="Half out at mean")
+        if self.trade.close < lower_2 and self.trade.is_long:
+            self.order(self.trade, qty=self.trade.position, direction=Buy, reason="Double down")
 
-    if self.trade.is_long and self.trade.close > sma.value + sd.value:
-        self.sell(self.trade, self.trade.position, reason="Full exit at upper")
+        if self.trade.is_long and self.trade.close > sma.value:
+            self.sell(self.trade, self.trade.position / 2, reason="Half out at mean")
+
+        if self.trade.is_long and self.trade.close > sma.value + sd.value:
+            self.sell(self.trade, self.trade.position, reason="Full exit at upper")
 ```
 
 ### Volatility filter
 
 Bollinger bands shrink in low volatility (sd → 0), so band touches become meaningless. Filter for some minimum width:
 
-```raamcode
+```python
 if sd.value > self.trade.close * 0.005:    # at least 0.5% volatility
     if self.trade.close < lower_band and self.trade.is_flat:
         self.buy(self.trade)

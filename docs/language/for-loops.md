@@ -1,6 +1,6 @@
 # For Loops
 
-`for` loops in `execute()` and helper methods support three shapes: `range(...)` iteration, list iteration, and dict-key iteration.
+`for` loops in `execute()` and in helper methods support three shapes: `range(...)` iteration, list iteration, and dict-key iteration.
 
 ```raamcode
 class Demo(Strategy):
@@ -8,37 +8,44 @@ class Demo(Strategy):
     sizing = FixedCapital()
     recent_highs = [0.0]*5
     counts = {"up": 0, "down": 0}
+    total = 0.0
 
     def execute(self):
         # Integer ranges
         for i in range(5):                  # 0..4
-            ...
+            self.total = self.total + self.recent_highs[i]
 
-        for i in range(2, 7):               # 2..6
-            ...
+        for i in range(2, 5):               # 2..4
+            self.total = self.total + 1
 
         # List iteration — yields each element
         for h in self.recent_highs:
-            ...
+            self.total = self.total + h
 
         # Dict iteration — yields each KEY (Python default)
         for k in self.counts:
-            value = self.counts[k]
+            self.total = self.total + self.counts[k]
 ```
 
 ## `range(n)` / `range(start, stop)`
 
-Two argument forms. `start` defaults to `0`. Both are exclusive on the upper bound.
+Two argument forms. `start` defaults to `0`; both are exclusive on the upper bound.
 
 ```raamcode
-for i in range(4):              # i = 0, 1, 2, 3
-    self.recent_highs[i] = self.recent_highs[i+1]
+class Shift(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
+    recent_highs = [0.0]*5
 
-for i in range(1, 5):           # i = 1, 2, 3, 4
-    ...
+    def execute(self):
+        for i in range(4):              # i = 0, 1, 2, 3
+            self.recent_highs[i] = self.recent_highs[i+1]
+        self.recent_highs[4] = self.trade.high
 ```
 
-`range(start, stop, step)` (the three-arg form) is **not** supported in v1. For decreasing iteration or non-unit steps, write the body explicitly.
+The three-argument `range(start, stop, step)` is **not** supported — it raises [`RC2_FOR_RANGE`](../errors/rc2-for-range). For a non-unit step, index arithmetic inside a unit-step loop does the same job.
+
+`range(...)` is legal **only** as a for-loop's iterable. `r = range(3)` on its own is refused.
 
 ## Iterating a list
 
@@ -55,11 +62,14 @@ class Sum(Strategy):
         self.total = 0.0
         for x in self.samples:
             self.total = self.total + x
+
+        if self.total > 10 and self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
 ## Iterating a dict
 
-`for k in self.<dict>:` yields each **key** (string). Pair it with `self.<dict>[k]` to access the value.
+`for k in self.<dict>:` yields each **key** (a string). Pair it with `self.<dict>[k]` to read the value.
 
 ```raamcode
 class CountAggregate(Strategy):
@@ -72,24 +82,37 @@ class CountAggregate(Strategy):
         self.total = 0
         for k in self.counts:
             self.total = self.total + self.counts[k]
+
+        if self.total > 100 and self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
-`.items()`, `.keys()`, and `.values()` are not supported in v1. Use the key-then-lookup pattern above.
+`.items()`, `.keys()`, and `.values()` are not supported. Use the key-then-lookup pattern above.
 
 ## `len()`
 
 `len(self.<list>)` and `len(self.<dict>)` return the element count as an `int`:
 
 ```raamcode
-n = len(self.recent_highs)              # 5
-seen = len(self.counts)                  # 3
+class Sizes(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
+    recent_highs = [0.0]*5
+    counts = {"up": 0, "down": 0, "doji": 0}
+
+    def execute(self):
+        n = len(self.recent_highs)              # 5
+        seen = len(self.counts)                 # 3
+
+        if n + seen > 0 and self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
-`len()` is supported **only** on persistent-state lists and dicts — not on strings, locals, or other expressions. Using it elsewhere emits `RC2_BUILTIN_ARG`.
+`len()` is supported **only** on persistent-state lists and dicts — not on strings, locals, or other expressions. Anywhere else it raises [`RC2_BUILTIN_ARG`](../errors/rc2-builtin-arg).
 
 ## Rolling-window idiom
 
-The canonical use case: shift the buffer left and write the newest value at the right edge.
+The canonical use: shift the buffer left, write the newest value at the right edge.
 
 ```raamcode
 class RollingHigh(Strategy):
@@ -102,43 +125,37 @@ class RollingHigh(Strategy):
             self.recent_highs[i] = self.recent_highs[i+1]
         self.recent_highs[4] = self.trade.high
 
-        # Now compare against the oldest in the window:
+        # Compare against the oldest value still in the window
         if self.trade.close > self.recent_highs[0] and self.trade.is_flat:
-            self.buy(self.trade, reason="Break above 5-bar high")
+            self.buy(self.trade, reason="Break above the 5-bar high")
 ```
 
 ## Loop-variable scope
 
-The loop variable is declared by the `for` statement and lives in the loop's scope. Reuse outside the loop reads its last value (Python-true):
+The loop variable is a local declared by the `for` statement, and it is **not** persistent state — it resets on every bar. Reading it after the loop gives its last value, but write a separate named local if you actually need the final index; relying on loop-variable leakage is the kind of thing that reads as a bug on the next pass.
 
-```raamcode
-def execute(self):
-    for i in range(3):
-        ...
-    # `i` is now 2 (last value). Avoid relying on this — declare a separate
-    # named local if you need the final index.
-```
+## What's not supported
 
-RaamCode does NOT track loop variables as persistent state. They reset on every bar.
-
-## What's not supported in v1
-
-- `range(start, stop, step)` (three-arg form)
+- `range(start, stop, step)` (the three-argument form)
 - `while` loops
 - `break` / `continue`
-- `for ... else` clauses
-- `enumerate()`, `zip()`, `reversed()`, `sorted()`
+- `for … else` clauses
+- `enumerate()`, `zip()`, `reversed()`, `sorted()` — all blocked builtins (`SDK012`)
 - `.items()` / `.keys()` / `.values()` on dicts
 - `len()` on anything other than a persistent-state list or dict
-
-If a real strategy pattern hits one of these, file a ticket — most of them are mechanical follow-ups we'll add over time.
 
 ## Common diagnostics
 
 | Code | What it means |
 |---|---|
-| `RC2_FOR_TARGET` | The loop variable isn't a simple name. |
-| `RC2_FOR_ITER` | The iterable isn't `range(...)` or a persistent-state list / dict. |
-| `RC2_FOR_RANGE` | `range()` called with wrong arity. |
-| `RC2_BUILTIN_ARG` | `len(...)` called with an unsupported argument. |
-| `SDK012` | A builtin (`map`, `filter`, `enumerate`, etc.) is not allowed. |
+| [`RC2_FOR_TARGET`](../errors/rc2-for-target) | The loop variable isn't a simple name. |
+| [`RC2_FOR_ITER`](../errors/rc2-for-iter) | The iterable isn't `range(...)` or a persistent-state list / dict. |
+| [`RC2_FOR_RANGE`](../errors/rc2-for-range) | `range()` called with the wrong number of arguments. |
+| [`RC2_BUILTIN_ARG`](../errors/rc2-builtin-arg) | `len(...)` called with an unsupported argument. |
+| [`SDK012`](../errors/sdk012) | A blocked builtin (`map`, `filter`, `enumerate`, …). |
+
+## Related
+
+- [Persistent State](../language/persistent-state) — where the lists and dicts these loops walk are declared.
+- [Helper Methods](../language/helper-methods) — loops work the same inside a helper.
+- [Python Subset](../language/python-subset) — the full list of what the language does and doesn't take.

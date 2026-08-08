@@ -59,7 +59,7 @@ Run an optimization sweep. Three dimensions to play with:
 - `slow_period` — usually 10..50 for daily, 20..100 for intraday. Slow must be greater than fast.
 - `stop_loss(...)` / `take_profit(...)` — currently hardcoded. Promote to Params for the optimizer:
 
-```raamcode
+```python
 sl_pct = Param(2.0, min=0.5, max=5.0)
 tp_pct = Param(5.0, min=1.0, max=20.0)
 ```
@@ -69,17 +69,28 @@ tp_pct = Param(5.0, min=1.0, max=20.0)
 ### Symmetric short side
 
 ```raamcode
-if fast.crossed_above(slow) and self.trade.is_flat:
-    self.buy(self.trade, reason="Bullish crossover")
+class LongShortMACross(Strategy):
+    """Golden-cross trend follower, both directions."""
+    fast_period = Param(7, min=2, max=50)
+    slow_period = Param(21, min=10, max=200)
+    trade = Symbol()
+    sizing = FixedCapital()
 
-if fast.crossed_below(slow) and self.trade.is_flat:
-    self.sell_short(self.trade, reason="Bearish crossover")
+    def execute(self):
+        fast = SMA(self.fast_period, on=self.trade)
+        slow = SMA(self.slow_period, on=self.trade)
 
-if fast.crossed_above(slow) and self.trade.is_short:
-    self.buy_to_cover(self.trade, self.trade.position, reason="Cover short")
+        if fast.crossed_above(slow) and self.trade.is_flat:
+            self.buy(self.trade, reason="Bullish crossover")
 
-if fast.crossed_below(slow) and self.trade.is_long:
-    self.sell(self.trade, self.trade.position, reason="Exit long")
+        if fast.crossed_below(slow) and self.trade.is_flat:
+            self.sell_short(self.trade, reason="Bearish crossover")
+
+        if fast.crossed_above(slow) and self.trade.is_short:
+            self.buy_to_cover(self.trade, self.trade.position, reason="Cover short")
+
+        if fast.crossed_below(slow) and self.trade.is_long:
+            self.sell(self.trade, self.trade.position, reason="Exit long")
 ```
 
 Note: in a flat → long → flat → short pattern, you'll need two bars (one to exit, one to enter the opposite side) — positions don't flip automatically.
@@ -88,9 +99,9 @@ Note: in a flat → long → flat → short pattern, you'll need two bars (one t
 
 Swap `SMA` for `EMA` to react faster:
 
-```raamcode
+```python
 fast = EMA(self.fast_period, on=self.trade)
 slow = EMA(self.slow_period, on=self.trade)
 ```
 
-Whipsaw will increase. Pair with a longer-period filter (`DMI` ADX, for instance) to reduce false crossovers.
+Whipsaw will increase. Pair with a longer-period trend filter (`Aroon`, for instance) to reduce false crossovers.

@@ -14,7 +14,7 @@ Five verbs, each with exactly one meaning. Standard brokerage vocabulary (TradeS
 
 Auto-sized from the class-level `sizing` declaration. Take exactly one positional arg (the trade symbol). Additional positional args → `RC2_ENTRY_EXTRA_ARG`.
 
-```raamcode
+```python
 self.buy(self.trade, stop=price)                  # stop order, auto-sized
 self.buy(self.trade, reason="Long signal")        # market order with reason
 self.buy(self.trade)                              # market order
@@ -34,7 +34,7 @@ self.sell_short(self.trade, reason="Short signal")
 
 Mismatching `qty=` or `percent=` to the sizing model raises [`RC2_OVERRIDE_INVALID`](../errors/rc2-override-invalid):
 
-```raamcode
+```python
 sizing = FixedCapital()
 self.buy(self.trade, qty=10)        # ❌ qty= not allowed on FixedCapital
 self.buy(self.trade, percent=50)    # ✅
@@ -44,7 +44,7 @@ self.buy(self.trade, percent=50)    # ✅
 
 Explicit quantity is **always required** (positional arg). Sizing model isn't involved. No `qty=` or `percent=` kwargs.
 
-```raamcode
+```python
 self.sell(self.trade, self.trade.position, stop=price)        # full exit long
 self.sell(self.trade, self.trade.position / 2)                # partial exit
 self.sell(self.trade, 50)                                     # fixed partial exit
@@ -55,7 +55,7 @@ self.buy_to_cover(self.trade, self.trade.position / 2)               # partial c
 
 Forgetting the quantity → [`RC2_EXIT_NO_QTY`](../errors/rc2-exit-no-qty):
 
-```raamcode
+```python
 self.sell(self.trade, stop=price)   # ❌ — qty is required on sell
 ```
 
@@ -65,7 +65,7 @@ Passing `qty=` or `percent=` to an exit verb → `RC2_EXIT_NO_KWARGS`.
 
 The escape hatch for pyramiding, hedging, or manual sizing. Both `qty` and `direction` are required.
 
-```raamcode
+```python
 self.order(self.trade, qty=5, direction=Buy, stop=price)
 self.order(self.trade, qty=5, direction=Sell, stop=price)
 ```

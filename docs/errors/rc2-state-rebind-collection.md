@@ -1,28 +1,32 @@
 # RC2_STATE_REBIND_COLLECTION
 
-> Cannot rebind a class-body-declared list or dict. Mutate via index/key writes instead.
+> Cannot rebind a class-body-declared list or dict. Mutate elements via index or key writes instead.
 
 ## What it means
 
-The slot for a persistent-state list or dict is set up once at warmup (and re-applied at every walk-forward window start). Inside `execute()`, the contract is *mutate*, not *re-assign* — index writes (`self.list[i] = …`) and key writes (`self.dict[k] = …`) update the slot's contents; re-assignment would drop the existing buffer and replace it with a fresh one every bar.
+A persistent-state list or dict slot is set up once at warmup, and re-applied at the start of every walk-forward window. Inside `execute()` the contract is *mutate*, not *re-assign*: index writes (`self.vals[i] = …`) and key writes (`self.counts[k] = …`) update the slot's contents, whereas re-assignment would throw the buffer away and build a fresh one on every bar.
+
+The same rule covers augmented assignment applied to the slot itself — `self.vals += …` is a rebind, not an element update.
 
 ## Why it happens
 
-```raamcode
+```raamcode-invalid RC2_STATE_REBIND_COLLECTION
 class Bad(Strategy):
     trade = Symbol()
     sizing = FixedCapital()
     nq_highs = [0.0]*5
 
     def execute(self):
-        self.nq_highs = [1.0, 2.0, 3.0, 4.0, 5.0]   # ❌ — re-assignment in execute()
+        self.nq_highs = [1.0, 2.0, 3.0, 4.0, 5.0]   # ❌ re-assignment in execute()
+        if self.trade.is_flat:
+            self.buy(self.trade)
 ```
 
-This is almost always a bug. The user thinks state persists across bars; the rebind silently overwrites it every bar.
+This is nearly always a bug. The author believes the buffer persists across bars; the rebind silently resets it every bar.
 
 ## How to fix it
 
-Mutate elements via subscript:
+Mutate through the subscript:
 
 ```raamcode
 class Good(Strategy):
@@ -35,20 +39,28 @@ class Good(Strategy):
         for i in range(4):
             self.nq_highs[i] = self.nq_highs[i+1]
         self.nq_highs[4] = self.trade.high
+
+        if self.trade.close > self.nq_highs[0] and self.trade.is_flat:
+            self.buy(self.trade, reason="Break above the 5-bar high")
 ```
 
-If you genuinely want to clear the buffer to a known initial state, do it explicitly via a loop:
+To clear the buffer back to a known state, do it element by element:
 
 ```raamcode
-def execute(self):
-    if self.trade.is_flat and self.bar_count > 1000:
-        for i in range(5):
-            self.nq_highs[i] = 0.0     # ✅ — element-by-element reset
+class Resettable(Strategy):
+    trade = Symbol()
+    sizing = FixedCapital()
+    nq_highs = [0.0]*5
+
+    def execute(self):
+        if self.trade.is_flat and self.bar_count > 1000:
+            for i in range(5):
+                self.nq_highs[i] = 0.0     # ✅ element-by-element reset
 ```
 
 ## Scalars are different
 
-Re-assignment of scalar state IS allowed:
+Re-assigning scalar state IS allowed:
 
 ```raamcode
 class ScalarOK(Strategy):
@@ -57,15 +69,16 @@ class ScalarOK(Strategy):
     up_count = 0
 
     def execute(self):
-        self.up_count = 0          # ✅ — scalar re-assignment is fine
+        self.up_count = 0          # ✅ scalar re-assignment is fine
         if self.trade.close > self.trade.open:
             self.up_count = self.up_count + 1
 ```
 
-The asymmetry is intentional: `self.scalar = value` has unambiguous meaning ("set the slot to `value`"); `self.list = [...]` mid-execute almost always means the user forgot the buffer was supposed to persist.
+The asymmetry is deliberate. `self.scalar = value` has one unambiguous meaning; `self.list = [...]` mid-`execute()` almost always means the author forgot the buffer was supposed to survive the bar.
 
 ## Related
 
 - [Persistent State](../language/persistent-state)
-- [`RC2_STATE_DECL_REQUIRED`](./rc2-state-decl-required) — collections must be declared in the class body.
-- [For Loops](../language/for-loops) — for-loop + subscript idioms.
+- [For Loops](../language/for-loops) — the loop-plus-subscript idioms this rule pushes you toward.
+- [`RC2_ASSIGN_LHS`](./rc2-assign-lhs) — writing `self.x[i] = …` when `x` is a scalar, or was never declared.
+- [`RC2_STATE_AUGASSIGN_UNINIT`](./rc2-state-augassign-uninit) — augmented assignment on a slot that does not exist yet.

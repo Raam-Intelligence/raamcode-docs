@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "type": "module",
   "private": true,
-  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "vitepress dev",
-    "build": "bun run llms && vitepress build",
+    "build": "bun run llms && vitepress build && bun scripts/verify-build.mjs",
     "preview": "vitepress preview",
-    "llms": "node scripts/build-llms-full.mjs"
+    "llms": "bun scripts/build-llms-full.mjs",
+    "lint:truth": "bun scripts/verify-build.mjs --truth-only"
   },
   "devDependencies": {
     "vitepress": "^1.6.4",

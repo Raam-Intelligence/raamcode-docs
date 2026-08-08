@@ -10,13 +10,13 @@ The reason: `self.trade` already means "the trading symbol slot." Assigning a va
 
 ## Why it happens
 
-```raamcode
+```raamcode-invalid RC2_STATE_SYMBOL_CLASH
 class Bad(Strategy):
     trade = Symbol()         # declares self.trade as the symbol slot
     sizing = FixedQuantity()
 
     def execute(self):
-        self.trade = 100     # ❌ — collides with Symbol name
+        self.trade = 100     # ❌ — collides with the Symbol name
 ```
 
 ## How to fix it
@@ -32,9 +32,9 @@ class Good(Strategy):
         self.trade_count = 100   # ✅ different name
 ```
 
-Or reframe — if you wanted to count trades or track an entry price, use a more descriptive name that doesn't collide:
+Or reframe — if you wanted to track an entry price or count wins, a more descriptive name doesn't collide in the first place:
 
-```raamcode
+```python
 self.last_entry_price = self.trade.close
 self.win_count = self.win_count + 1
 ```
